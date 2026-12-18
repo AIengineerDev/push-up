@@ -122,22 +122,30 @@ test('an empty bank shows a running pass separately and checks protection at exp
  expect(await page.evaluate(()=>(window as any).checks)).toBeGreaterThan(checks);
 });
 
-for(const allApps of [false,true])test('2.5 minutes unlocks the full blocking scope, allApps='+allApps,async({page})=>{
+for(const allApps of [false,true])test('custom duration unlocks the full blocking scope, allApps='+allApps,async({page})=>{
  await page.addInitScript((allApps)=>{
   const w=window as any;w.webkit={messageHandlers:{bridge:{postMessage:()=>{}}}};
-  localStorage.setItem('booty.state.v1',JSON.stringify({version:1,credits:[{sessionId:'x',minutes:2.5,expiresAt:Date.now()+600000}],sessions:[],selectedApps:[],onboardingVersion:5}));
+  localStorage.setItem('booty.state.v1',JSON.stringify({version:1,credits:[{sessionId:'x',minutes:12.5,expiresAt:Date.now()+600000}],sessions:[],selectedApps:[],onboardingVersion:5}));
   w.Capacitor={PluginHeaders:[{name:'Protection',methods:['status','activatePass','notificationSettings'].map(name=>({name,rtype:'promise'}))}],nativePromise:async(_:string,m:string,o:any)=>{
    if(m==='notificationSettings')w.settings=true;
    if(m==='activatePass')w.pass=o;
-   return {available:true,authorized:true,enabled:true,alerts:false,askAlerts:false,selectedCount:allApps?0:2,allApps,passUntil:w.pass?Date.now()+150000:0}
+   return {available:true,authorized:true,enabled:true,alerts:false,askAlerts:false,selectedCount:allApps?0:2,allApps,passUntil:w.pass?Date.now()+w.pass.seconds*1000:0}
   }};
  },allApps);
  await page.setViewportSize({width:390,height:844});await page.goto('/');
  await expect(page.getByText('Enable banners in iPhone Settings')).toHaveCount(0);
- await page.getByRole('button',{name:'Use 2 min 30 sec now'}).click();
+ await page.getByRole('button',{name:'Not now. Take a breath.'}).click();
+ await page.getByRole('button',{name:'Choose unlock time'}).click();
+ const input=page.getByRole('spinbutton',{name:'Minutes to unlock'});
+ await input.fill('13');
+ await expect(page.getByRole('button',{name:'Unlock apps',exact:true})).toBeDisabled();
+ await page.getByRole('button',{name:'Use full balance'}).click();
+ await expect(input).toHaveValue('12.5');
+ await input.fill('7.5');
+ await page.getByRole('button',{name:'Unlock · 7 min 30 sec'}).click();
  await expect(page.getByRole('dialog',{name:'Your time bank'})).toHaveCount(0);
- await expect(page.getByText(/Unlocked · 2:/)).toBeVisible();
- expect(await page.evaluate(()=>[(window as any).pass.seconds,JSON.parse(localStorage.getItem('booty.state.v1')!).credits.length,!!(window as any).settings])).toEqual([150,0,false]);
+ await expect(page.getByText(/Unlocked · 7:/)).toBeVisible();
+ expect(await page.evaluate(()=>[(window as any).pass.seconds,JSON.parse(localStorage.getItem('booty.state.v1')!).credits[0]?.minutes,!!(window as any).settings])).toEqual([450,5,false]);
 });
 
 test('emergency pass only charges after confirmation and native success',async({page})=>{
