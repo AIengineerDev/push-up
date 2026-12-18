@@ -57,14 +57,14 @@ export class RepCounter {
   const depth=Math.min(pushup?132:133,this.standing-(pushup?32:34));
   // Confirm a second sample near the turning point even if motion already reversed.
   const margin=this.frames>0?6:0;
-  const ready=raised?v<=this.restAngle+10&&v<163:v>=extended-(this.candidate==='ready'?margin:0);
-  const loaded=raised?v>=Math.max(130,this.restAngle+16):v<=depth+(this.candidate==='loaded'?margin:0)&&raw<=depth+10;
+  const ready=raised?v<=this.restAngle+6:v>=extended-(this.candidate==='ready'?margin:0);
+  const loaded=raised?v>=this.restAngle+12:v<=depth+(this.candidate==='loaded'?margin:0)&&raw<=depth+10;
   const target=ready?'ready':loaded?'loaded':'between';
   if(target!==this.candidate){this.candidate=target;this.stableAt=time;this.frames=1}else this.frames++;
   if(this.frames>=2&&time-this.stableAt>=30){
    if(!this.baseline&&ready)this.baseline=true;
    else if(this.baseline&&this.phase==='ready'&&loaded){this.phase='loaded';this.loadedAt=this.stableAt;}
-   else if(this.baseline&&this.phase==='loaded'&&ready&&time-this.lastRep>=430&&time-this.loadedAt>=145){this.count++;this.phase='ready';this.lastRep=time;}
+   else if(this.baseline&&this.phase==='loaded'&&ready&&time-this.lastRep>=430&&time-this.loadedAt>=(raised?90:145)){this.count++;this.phase='ready';this.lastRep=time;}
   }
   return {count:this.count,valid:true,phase:this.phase,cue:!this.baseline?(raised?'Start with hips resting comfortably':pushup?'Start with your arms comfortably extended':'Stand comfortably to calibrate'):this.phase==='loaded'?'Nice depth. Return to your starting position.':raised?'Lift your hips gently':pushup?'Bend your arms, then press back up.':'Bend your knees, then stand tall. No pause needed.'};
  }
@@ -116,18 +116,20 @@ class FloorCounter {
    const base=dead?down<-.2&&hand.y<opposite.y-scale*.14&&Math.abs(reach)<.65:
     side?down>.35&&Math.abs(across)<.85:down>.34&&angle(torso,hip,knee)<123;
    const start=base&&!wristExtended&&depthTravel<.36&&(!leg.ready||(Math.abs(down-leg.down)<.24&&
-    (dead?Math.abs(reach-leg.reach)<.26:!side||Math.abs(across-leg.across)<.27)));
+    (dead?(arm!==leg.arm||Math.abs(reach-leg.reach)<.26):!side||Math.abs(across-leg.across)<.27)));
    const rise=leg.down-down;
    const lateral=Math.abs(across-leg.across);
-   const extended=reach-(arm===leg.arm?leg.reach:0)>(arm===1?.32:.17)&&reach>.16;
-   const lifted=dead?(down-leg.down>.21||(down-leg.down>.12&&lateral>.38))&&(extended||wristExtended):
+   const extended=arm===leg.arm&&reach-leg.reach>(arm===1?.22:.12)&&reach>.1;
+   const kneeTravel=down-leg.down;
+   const lifted=dead?(kneeTravel>.17||(kneeTravel>.10&&lateral>.35)||(kneeTravel>-.08&&lateral>.35&&bend!==null&&bend>135))&&(extended||wristExtended):
     side?((lateral>.33&&rise>.16)||(lateral>.15&&rise>.48)||(depthTravel>.45&&rise>.24))&&(bend===null||bend<165):
     angle(torso,hip,knee)>132&&rise>.28&&down<.36&&(bend===null||bend<155);
    const stage=start?'base':lifted?'lift':'';
    if(stage!==leg.stage){leg.stage=stage;leg.since=t;continue}
    if(t-leg.since<35)continue;
    if(start){
-    if(leg.loaded&&t-leg.lift>=145&&t-this.last>430){
+    if(dead&&leg.loaded&&(t-leg.lift<90||t-this.last<=300))continue;
+    if(leg.loaded&&t-leg.lift>=(dead?90:145)&&t-this.last>(dead?300:430)){
      this.count++;this.last=t;
      // The return is also the next starting position. Keep the other leg calibrated.
      leg.loaded=false;

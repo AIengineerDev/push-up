@@ -34,3 +34,4 @@ Updated 2026-12-17 · [Constitution](../CONSTITUTION.md) · iOS TestFlight 1.0 (
 ### Change entry template
 
 `Date | build or revision | platform | IDs | behavior changed | checks and results | unresolved issues | next verification`
+- Floor tracking and coach branch · REPS and COACH · Glute bridges use the change from the resting hip angle. Dead bugs accept more projected leg paths and preserve a loaded rep through a brief return. English packs reuse recorded cues for reps 8–10 and play recorded encouragement on later reps. 59 unit tests and the production build passed. Verify both sides of dead bugs, low-range bridges, and coach playback past rep 10 on an iPhone.

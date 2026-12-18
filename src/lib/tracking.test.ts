@@ -202,3 +202,18 @@ for(const id of ['deadbug','hydrant'] as const){
   expect(c.count).toBe(4);
  });
 }
+
+it('counts a bridge with visible hip travel even when the projected top angle stays below 130 degrees',()=>{
+ const counter=new RepCounter('bridge');
+ let time=0;
+ for(const hipY of [.65,.57,.65]){
+  for(let frame=0;frame<6;frame++){
+   const points:Point[]=[];
+   points[11]=pt(.20,.48);
+   points[23]=pt(.50,hipY);
+   points[25]=pt(.59,.35);
+   counter.update(points,time+=70);
+  }
+ }
+ expect(counter.count).toBe(1);
+});
