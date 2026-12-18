@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Reps Before Apps</string>
+    <string name="title_activity_main">Reps Before Apps</string>
+    <string name="package_name">app.repsbeforeapps</string>
+    <string name="custom_url_scheme">app.repsbeforeapps</string>
+    <string name="booty_accessibility_description">Reps Before Apps detects selected foreground apps to enforce your voluntary movement breaks. It never reads messages, passwords, screen text or keystrokes. You can turn protection off at any time.</string>
+</resources>

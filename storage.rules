@@ -1,0 +1,14 @@
+rules_version = '2';
+service firebase.storage {
+ match /b/{bucket}/o {
+  match /training/{uid}/{id} {
+   function owns() { return request.auth != null && request.auth.uid == uid; }
+   allow create: if owns() && request.auth.token.email_verified == true
+    && id.matches('[0-9a-f-]{36}') && request.resource.size > 0 && request.resource.size <= 67108864
+    && request.resource.contentType in ['video/mp4','video/webm']
+    && request.resource.metadata.consent == 'training-v2'
+    && request.resource.metadata.exercise in ['squat','bridge','pushup','floor-pushup','lunge','kickback','hydrant','deadbug','plank'];
+   allow delete: if owns();
+  }
+ }
+}
