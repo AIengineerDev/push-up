@@ -1,0 +1,70 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  match /users/{uid} {
+   function isOwner() { return request.auth != null && request.auth.uid == uid; }
+   function validProgress(p) {
+    return p.keys().hasOnly(['xp','level','badges','days','sets','totals'])
+     && p.days is int && p.days >= 0 && p.sets is int && p.sets >= p.days
+     && p.xp == p.days * 25 && p.level == int(p.xp / 100) + 1
+     && p.badges is list && p.badges.size() <= 3
+     && p.badges.hasOnly(['firstSession','threeDays','threeMovements'])
+     && p.totals is map && p.totals.keys().hasOnly(['squat','bridge','pushup','floor-pushup','lunge','kickback','hydrant','deadbug','stretch','plank']);
+   }
+   allow get, delete: if isOwner();
+   allow create, update: if isOwner() && request.resource.data.uid == uid
+    && request.resource.data.keys().hasOnly(['uid','email','provider','achievements','createdAt','updatedAt'])
+    && request.resource.data.email == request.auth.token.get('email',null)
+    && request.resource.data.provider in ['password','google.com','apple.com']
+    && request.resource.data.updatedAt == request.time
+    && request.resource.data.createdAt == (resource == null ? request.time : resource.data.createdAt)
+    && validProgress(request.resource.data.achievements);
+  }
+  match /users/{uid}/private/history {
+   allow delete: if request.auth != null && request.auth.uid == uid;
+   allow read: if request.auth != null && request.auth.uid == uid && request.auth.token.email_verified == true;
+   allow create, update: if request.auth != null && request.auth.uid == uid && request.auth.token.email_verified == true
+     && request.resource.data.keys().hasOnly(['sessions','updatedAt','schema'])
+     && request.resource.data.schema == 1
+     && request.resource.data.sessions is list
+     && request.resource.data.sessions.size() <= 300
+     && request.resource.data.updatedAt == request.time;
+  }
+  match /users/{uid}/trackingFeedback/{exercise} {
+   function owner() { return request.auth != null && request.auth.uid == uid; }
+   function validReport(d) {
+    return d.keys().hasOnly(['exercise','unit','detected','actual','issue','version','submittedAt','usablePercent'])
+     && (!('usablePercent' in d) || d.usablePercent == null || (d.usablePercent is int && d.usablePercent >= 0 && d.usablePercent <= 100))
+     && d.exercise == exercise && d.version in [15,16,17,18,19,20,21,22,23] && d.submittedAt == request.time
+     && d.issue in ['count','visibility','pause','accurate']
+     && d.actual is int && d.actual >= 0 && d.detected is int && d.detected >= 0
+     && ((exercise in ['squat','bridge','pushup','floor-pushup','lunge','kickback','hydrant','deadbug']
+       && d.unit == 'reps' && d.detected <= 10 && d.actual <= 100)
+      || (exercise in ['stretch','plank'] && d.unit == 'seconds' && d.actual <= 600
+       && d.detected <= (exercise == 'plank' ? 30 : 60)));
+   }
+   allow create, update: if owner() && request.auth.token.email_verified == true && validReport(request.resource.data);
+   allow delete: if owner();
+  }
+  match /configuration/training {
+   allow get: if request.auth != null && request.auth.token.email_verified == true;
+  }
+  match /users/{uid}/trainingSets/{id} {
+   function owns() { return request.auth != null && request.auth.uid == uid; }
+   function valid(d) {
+    return d.keys().hasOnly(['exercise','path','mime','size','consent','version','status','submittedAt'])
+     && id.matches('[0-9a-f-]{36}') && d.path == 'training/'+uid+'/'+id
+     && d.exercise in ['squat','bridge','pushup','floor-pushup','lunge','kickback','hydrant','deadbug','plank']
+     && d.mime in ['video/mp4','video/webm'] && d.size is int && d.size > 0 && d.size <= 67108864
+     && d.consent == 'training-v2' && d.version == 24 && d.submittedAt == request.time;
+   }
+   allow create: if owns() && request.auth.token.email_verified == true && valid(request.resource.data)
+    && request.resource.data.status == 'pending';
+   allow update: if owns() && request.auth.token.email_verified == true && valid(request.resource.data)
+    && resource.data.status == 'pending' && request.resource.data.status == 'ready'
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','submittedAt']);
+   allow read,delete: if owns();
+  }
+  match /{document=**} { allow read, write: if false; }
+ }
+}

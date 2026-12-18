@@ -1,0 +1,36 @@
+# Feature register
+
+Updated 2026-12-17 · [Constitution](../CONSTITUTION.md) · iOS TestFlight 1.0 (25)
+
+**Open** means a reported failure remains. **Implemented** means code exists. **Observed** means a tester confirmed the stated behavior only. **Unverified** means the relevant device evidence is missing. Keep platform results separate. Android parity is unverified throughout.
+
+| ID | Behavior and status | Evidence or next regression check |
+|---|---|---|
+| AUTH | Observed on iPhone in 22, Google registration worked | Check fresh login, cancel, retry, guest, email reset and Apple independently. See src/lib/social.ts |
+| SETUP | Implemented, account → rate → apps → exercise | tests/onboarding.spec.ts. Skip each step and reopen settings without resetting existing selections |
+| UX | Implemented, language switch and animated setup | tests/app.spec.ts. Check small screens, dialogs and language changes mid-set |
+| COACH | Observed, owner liked voice in 22. English recordings bundled in 23 | src/lib/coach.ts. Test both voices, mute, device fallback and counts with camera live |
+| REPS | **Open, highest priority.** Hydrants miss all reps, dead bugs miss some, donkey kicks count one leg on 23. 24 owner estimates squats 90%, hydrants and dead bug 50%. Build 25 awaits phone verification | [Tracking issue and test matrix](camera-checks.md). src/lib/tracking.ts, pose.ts and src/components/SessionView.tsx |
+| TIME | Build 25, camera plank only | Check valid hold, pause, no warm-up in any picker, no rep credit and second set |
+| PROGRESS | Implemented, achievements and exercise history | src/lib/achievements.ts. Verify retries and account switching never merge unrelated history |
+| BANK | Implemented, custom rates, partial sets, expiry and debt | src/lib/store.ts. Check 8/10, fractional minutes, 13 reps, 30+ balance, replay and expiry |
+| BLOCK | Open, previous inconsistent Instagram and Messenger behavior | Recheck each with protection off and on. Messenger previously opened Settings even after unblock. Cause undetermined |
+| PASS | Implemented in iOS, device outcome unverified | ios/App/RepsShieldAction/ShieldAction.swift. Check a paid tap actually opens access, one debit and reblocking after expiry |
+| SOS | Implemented in iOS, device outcome unverified | Verify 0 → borrow 1 → owe 1 → earn 4 → available 3, including a host restart |
+| DATA | Implemented, Firebase account and history | src/lib/firebase.ts and firestore.rules. Test account deletion, isolation and reconnect |
+| REPORT | Full-set video opt-in replaces report form in 24. Production Storage activation pending | [Training guide](training.md). Verify opt-in, both legs in view, silent capture, deletion and guest denial |
+
+### Evidence log
+
+- 2026-12-17 · Baseline 23 reached Early Testers. Multiple missed reps despite 53 unit and 30 browser tests passing.
+- 2026-12-17 · 24 · REPS, TIME, REPORT, DATA · Three new synthetic sequences failed before repair and passed after. Firebase emulator verified owner upload, metadata and deletion while rejecting wrong accounts and invalid MIME type. Real iPhone counts and live upload remain unverified.
+
+- 2026-12-17 · 24 · Early Testers active. 56 unit and 30 browser tests passed. Production metadata rules deployed. Storage activation and actual model training pending.
+
+- 2026-12-17 · 25 · REPS, BANK, TIME, PASS, COACH · Free-length camera and corrected sets. Removed end-of-ten cues. Unrecorded numbers fall back to device speech. Native launch flag and delayed monitor check require device validation. Confirm one tap and one debit with Instagram blocked.
+
+- Build 25 active in Early Testers. 58 unit and 32 browser tests passed, including the simulated shield-to-manual-count-to-unlock flow. Real Screen Time and device counts remain open.
+
+### Change entry template
+
+`Date | build or revision | platform | IDs | behavior changed | checks and results | unresolved issues | next verification`
