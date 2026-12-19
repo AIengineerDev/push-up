@@ -134,8 +134,9 @@ for(const allApps of [false,true])test('custom duration unlocks the full blockin
  },allApps);
  await page.setViewportSize({width:390,height:844});await page.goto('/');
  await expect(page.getByText('Enable banners in iPhone Settings')).toHaveCount(0);
- await page.getByRole('button',{name:'Not now. Take a breath.'}).click();
- await page.getByRole('button',{name:'Choose unlock time'}).click();
+ if(allApps)await page.getByRole('button',{name:'Not now. Take a breath.'}).click();
+ const unlockEntry=allApps?page:page.getByRole('dialog',{name:'Choose an exercise to earn time'});
+ await unlockEntry.getByRole('button',{name:'Choose unlock time'}).click();
  const input=page.getByRole('spinbutton',{name:'Minutes to unlock'});
  await input.fill('13');
  await expect(page.getByRole('button',{name:'Unlock apps',exact:true})).toBeDisabled();

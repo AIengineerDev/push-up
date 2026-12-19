@@ -217,3 +217,24 @@ it('counts a bridge with visible hip travel even when the projected top angle st
  }
  expect(counter.count).toBe(1);
 });
+
+it('counts a near and partially hidden far hydrant leg from the side',()=>{
+ const counter=new RepCounter('hydrant');
+ let time=0;
+ for(const leg of [0,1]){
+  for(const lifted of [false,true,false]){
+   for(let frame=0;frame<7;frame++){
+    const points:Point[]=[];
+    points[11]=pt(.22,.50);
+    for(const side of [0,1]){
+     const visibility=side===0?1:.27;
+     const moving=side===leg&&lifted;
+     points[23+side]={x:.50+side*.02,y:.50,z:0,visibility};
+     points[25+side]={x:.50+side*.02,y:moving?.62:.70,z:moving?-.14:0,visibility};
+    }
+    counter.update(points,time+=70);
+   }
+  }
+  expect(counter.count).toBe(leg+1);
+ }
+});

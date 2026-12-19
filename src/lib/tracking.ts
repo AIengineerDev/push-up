@@ -89,7 +89,11 @@ class FloorCounter {
    const usable=(q:Point)=>q&&Number.isFinite(q.x)&&Number.isFinite(q.y)&&(q.visibility??0)>=.38;
    // Use one reference per limb. A hidden ankle or a flickering wrist
    // should not erase a visible hip/knee or opposite elbow cycle.
-   if(!usable(hip)||!usable(knee))continue;
+   // In profile the near leg often occludes the far leg. Keep its own
+   // baseline when depth is still available and the body is visible.
+   const partiallyVisible=(q:Point)=>q&&Number.isFinite(q.x)&&Number.isFinite(q.y)&&Number.isFinite(q.z)&&(q.visibility??0)>=.20;
+   const occludedHydrant=side&&(!usable(hip)||!usable(knee))&&partiallyVisible(hip)&&partiallyVisible(knee)&&usable(p[24-i])&&(usable(shoulder)||usable(opposite));
+   if((!usable(hip)||!usable(knee))&&!occludedHydrant)continue;
    const elbow=p[14-i];
    const hand=usable(elbow)?elbow:wrist;
    const torso=dead?opposite:usable(shoulder)?shoulder:opposite;
@@ -122,13 +126,13 @@ class FloorCounter {
    const extended=arm===leg.arm&&reach-leg.reach>(arm===1?.22:.12)&&reach>.1;
    const kneeTravel=down-leg.down;
    const lifted=dead?(kneeTravel>.17||(kneeTravel>.10&&lateral>.35)||(kneeTravel>-.08&&lateral>.35&&bend!==null&&bend>135))&&(extended||wristExtended):
-    side?((lateral>.33&&rise>.16)||(lateral>.15&&rise>.48)||(depthTravel>.45&&rise>.24))&&(bend===null||bend<165):
+    side?((!occludedHydrant&&(lateral>.33&&rise>.16||lateral>.15&&rise>.48))||(depthTravel>.45&&rise>.19))&&(bend===null||bend<165):
     angle(torso,hip,knee)>132&&rise>.28&&down<.36&&(bend===null||bend<155);
    const stage=start?'base':lifted?'lift':'';
    if(stage!==leg.stage){leg.stage=stage;leg.since=t;continue}
    if(t-leg.since<35)continue;
    if(start){
-    if(dead&&leg.loaded&&(t-leg.lift<90||t-this.last<=300))continue;
+    if((dead||side)&&leg.loaded&&(t-leg.lift<(dead?90:145)||t-this.last<=(dead?300:430)))continue;
     if(leg.loaded&&t-leg.lift>=(dead?90:145)&&t-this.last>(dead?300:430)){
      this.count++;this.last=t;
      // The return is also the next starting position. Keep the other leg calibrated.
