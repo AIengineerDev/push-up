@@ -82,3 +82,21 @@ html:not([lang^=en]) :is(.button,.text-link){height:auto;min-height:44px;line-he
 .simple-clock{display:grid;place-items:center;margin:30px auto;aspect-ratio:1;width:min(72vw,320px);border-radius:50%;background:#392078;border:10px solid #dcff6d}
 .simple-clock .rep-counter{position:static;transform:none;background:none;box-shadow:none;color:white;display:grid;text-align:center}
 .simple-clock .rep-counter strong{font-size:78px;color:white}
+
+.language-switch { position: relative; }
+.language-options {
+ position: absolute;
+ inset-inline-end: 0;
+ top: calc(100% + 6px);
+ z-index: 40;
+ display: grid;
+ min-width: 120px;
+ padding: 6px;
+ background: #fff;
+ border: 1px solid #d7dbd1;
+ border-radius: 12px;
+ box-shadow: 0 8px 24px #16201d22;
+}
+.language-options button { text-align: start; padding: 10px; color: #192521; }
+.language-options button[aria-pressed="true"] { background: #e9f4d9; border-radius: 6px; }
+.level-mascot { flex: 0 0 auto; padding: 18px 0; font-size: clamp(32px, 7vw, 64px); }

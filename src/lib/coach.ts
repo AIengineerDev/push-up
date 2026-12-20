@@ -8,7 +8,7 @@ export function language(): Language {
  const saved = localStorage.getItem('coach.language')??localStorage.getItem('app.language');
  return saved==='ru-RU'||saved==='uk-UA' ? saved : 'en-US';
 }
-export {lines,rep,lost} from './phrases';
+export {lines,rep,lost,reframe,align} from './phrases';
 import {lines} from './phrases';
 import bundled from './voice-pack.json';
 const clips:Record<string,Record<string,string>>=bundled;
@@ -34,17 +34,12 @@ export async function play(phrase:string){
  audio?.pause();
  const lang=language(), voiceId=localStorage.getItem('coach.voice.'+lang)??'';
  const gender=coachGender();
- const pack=!voiceId?clips[gender+':'+lang]:undefined;
- const count=/^\d+$/.test(phrase)?Number(phrase):0;
- // Older packs bundled these rep numbers with coaching lines.
- const recordedCount=count>=8&&count<=10
-  ?Object.keys(pack??{}).find(key=>key.startsWith(count+'! '))
-  :undefined;
- const encouragement=count>10?Object.keys(pack??{}).filter(key=>lines[lang].rally.includes(key)):[];
- const recordedCue=recordedCount??encouragement[(count-11)%encouragement.length];
- const clip=pack?.[phrase]??(recordedCue?pack?.[recordedCue]:undefined);
+ const pack=clips[gender+':'+lang];
+ const repNumber=phrase.match(/^\d+/)?.[0];
+ const joke=lang==='en-US'&&repNumber?lines[lang].jokes.find(line=>phrase.endsWith(line)):undefined;
+ const clip=(!voiceId||lang==='en-US')&&(pack?.[phrase]??(repNumber?pack?.[repNumber]:undefined)??(joke?pack?.[joke]:undefined));
  if(clip&&ios()){
-  try{return await Protection.coach({phrase,language:lang,voiceId,gender,clip})}
+  try{return await Protection.coach({phrase,language:lang,voiceId:lang==='en-US'?'':voiceId,gender,clip})}
   catch{if(request!==sequence)return}
  }
  if(clip){
@@ -52,7 +47,7 @@ export async function play(phrase:string){
   audio.src=clip;
   try{await audio.play();return}catch{if(request!==sequence)return}
  }
- if(clip)return;
+ if(clip||(lang==='en-US'&&phrase))return;
  if(ios()){
   try{return await Protection.coach({phrase,language:lang,voiceId,gender})}
   catch(error){if(!window.speechSynthesis||document.hidden) throw error}

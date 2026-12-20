@@ -63,12 +63,16 @@ test('account first, skip and select a workout',async({page})=>{
 
 test('app language survives a restart and works during setup',async({page})=>{
  await page.setViewportSize({width:375,height:812});await page.goto('/');
- await page.locator('.locale-picker').selectOption('uk-UA');
+ await expect(page.getByRole('button',{name:'App language'})).toHaveAttribute('aria-expanded','false');
+ await page.locator('.locale-picker').click();
+ await page.getByRole('button',{name:'Українська'}).click();
  await page.reload();await expect(page.getByRole('heading',{name:/Спершу рух/})).toBeVisible();
  await expect(page.locator('html')).toHaveAttribute('lang','uk-UA');
  await page.screenshot({path:'/private/tmp/r16-uk.png',animations:'disabled',fullPage:true});
  
- await page.locator('.locale-picker').selectOption('ru-RU');
+ await expect(page.locator('.locale-picker')).toHaveAttribute('aria-expanded','false');
+ await page.locator('.locale-picker').click();
+ await page.getByRole('button',{name:'Русский'}).click();
  await expect(page.getByRole('button',{name:'Создать аккаунт',exact:true})).toBeVisible();
 });
 

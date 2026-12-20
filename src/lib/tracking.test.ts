@@ -238,3 +238,19 @@ it('counts a near and partially hidden far hydrant leg from the side',()=>{
   expect(counter.count).toBe(leg+1);
  }
 });
+
+it('counts a dead bug when the opposite arm extends mostly vertically in the camera view',()=>{
+ const counter=new RepCounter('deadbug');
+ let time=0;
+ for(const extending of [false,true,false]){
+  for(let frame=0;frame<6;frame++){
+   const points:Point[]=[];
+   points[23]=pt(.52,.52);
+   points[25]=pt(.52,extending?.45:.30);
+   points[12]=pt(.22,.52);
+   points[14]=pt(.21,extending?.46:.35);
+   counter.update(points,time+=70);
+  }
+ }
+ expect(counter.count).toBe(1);
+});

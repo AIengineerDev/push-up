@@ -151,6 +151,7 @@ test('save an eight-rep bridge set on exit',async({page})=>{
  await page.evaluate(()=>{(window as any).bridgeTest=performance.now()});
  await page.clock.runFor(10000);
  await page.getByRole('button',{name:/Save reps · 8 min/}).click();
+ await page.getByRole('button',{name:/Confirm and earn/}).click();
  const s=await page.evaluate(()=>JSON.parse(localStorage.getItem('booty.state.v1')!));
  expect(s.sessions[0]).toMatchObject({exercise:'bridge',reps:8,minutes:8});
 });
@@ -162,7 +163,7 @@ test('verified opt-in saves one silent clip and resets for the next set',async({
   const original=await route.fetch();
   const body=(await original.text()).replace(/import .*? from "\/src\/lib\/firebase\.ts[^"]*";/, `
     const auth={currentUser:{uid:'test',emailVerified:true}};const trainingAvailable=async()=>true;
-    async function saveClip(uid,id,blob){window.saved={uid,id,size:blob.size,type:blob.type}}
+    async function saveClip(uid,id,blob,labels){window.saved={uid,id,size:blob.size,type:blob.type,labels}}
   `);
   await route.fulfill({response:original,body});
  });
@@ -187,9 +188,11 @@ test('verified opt-in saves one silent clip and resets for the next set',async({
  await expect(page.getByText('Recording training video…')).toBeVisible({timeout:8500});
  await page.waitForTimeout(12500);
  expect(await page.evaluate(()=>(window as any).saved)).toBeUndefined();
- await page.getByRole('button',{name:/Back to exercises/}).click();
+ await page.getByRole('button',{name:'Enter completed reps'}).click();
+ await page.getByRole('spinbutton',{name:'Completed reps'}).fill('6');
+ await page.getByRole('button',{name:/Confirm and earn/}).click();
  await expect.poll(()=>page.evaluate(()=>(window as any).saved?.size)).toBeGreaterThan(0);
- expect(await page.evaluate(()=>(window as any).saved)).toMatchObject({uid:'test',id:'bridge'});
+ expect(await page.evaluate(()=>(window as any).saved)).toMatchObject({uid:'test',id:'bridge',labels:{detectedReps:0,confirmedReps:6}});
  await page.reload();await start();await expect(check).not.toBeChecked();
 });
 test('continue past ten and save 13 camera reps',async({page})=>{
@@ -203,6 +206,7 @@ test('continue past ten and save 13 camera reps',async({page})=>{
  await page.evaluate(()=>{(window as any).maxFrames=26;(window as any).bridgeTest=performance.now()});
  await page.clock.runFor(16000);
  await page.getByRole('button',{name:/Save reps · 13 min/}).click();
+ await page.getByRole('button',{name:/Confirm and earn/}).click();
  const s=await page.evaluate(()=>JSON.parse(localStorage.getItem('booty.state.v1')!));
  expect(s.sessions[0]).toMatchObject({exercise:'bridge',reps:13,minutes:13});
 });

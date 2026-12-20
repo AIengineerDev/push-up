@@ -52,7 +52,9 @@ service cloud.firestore {
   match /users/{uid}/trainingSets/{id} {
    function owns() { return request.auth != null && request.auth.uid == uid; }
    function valid(d) {
-    return d.keys().hasOnly(['exercise','path','mime','size','consent','version','status','submittedAt'])
+    return d.keys().hasOnly(['exercise','path','mime','size','consent','version','status','submittedAt','detectedReps','confirmedReps'])
+     && ((!d.keys().hasAny(['detectedReps','confirmedReps']))
+       || (d.detectedReps is int && d.detectedReps >= 0 && d.confirmedReps is int && d.confirmedReps > 0))
      && id.matches('[0-9a-f-]{36}') && d.path == 'training/'+uid+'/'+id
      && d.exercise in ['squat','bridge','pushup','floor-pushup','lunge','kickback','hydrant','deadbug','plank']
      && d.mime in ['video/mp4','video/webm'] && d.size is int && d.size > 0 && d.size <= 67108864

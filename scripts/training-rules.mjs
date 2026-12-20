@@ -14,7 +14,7 @@ function client(uid,email_verified){
  storage.maxUploadRetryTime=2500
  const file=ref(storage,path)
  const row=doc(db,'users','owner','trainingSets',id)
- const data={exercise:'deadbug',path,mime:'video/mp4',size:3,consent:'training-v2',version:24,submittedAt:serverTimestamp()}
+ const data={exercise:'deadbug',path,mime:'video/mp4',size:3,consent:'training-v2',version:24,detectedReps:7,confirmedReps:10,submittedAt:serverTimestamp()}
  return {file,row,write:status=>setDoc(row,{...data,status}),upload:(contentType='video/mp4')=>uploadBytes(file,new Uint8Array([1,2,3]),{contentType,customMetadata:{consent:'training-v2',exercise:'deadbug'}})}
 }
 const a=client('owner',true),b=client('other',true),c=client('owner',false)

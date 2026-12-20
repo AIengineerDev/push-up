@@ -11,7 +11,7 @@ The [feature register](docs/features.md) records implementation, known failures 
 - **AUTH** Offer sign-up and sign-in first. Support Google, Apple where available and email/password. Keep guest access, cancellation, recovery and retry available. Never trap someone in a failed login.
 - **SETUP** After registration or guest entry, guide users through rate, app selection and exercise choice. Allow back, skip and later editing. Preserve existing preferences on updates. Never enable restrictions without confirmation.
 - **UX** Keep the energetic athletic design, readable contrast, safe-area spacing, realistic human exercise demos and reduced-motion support. Make English, Ukrainian and Russian available throughout, including dialogs, coaching controls and workouts. Preserve progress during language changes.
-- **COACH** Offer male and female English recordings, preview, mute and spoken counts with playful encouragement. Speak each confirmed count once. Audio failure must never interrupt tracking. Keep fallback language and voice behavior visible.
+- **COACH** Offer male and female English recordings, preview, mute and spoken counts with playful encouragement. Use ElevenLabs exclusively in English. Speak confirmed counts through 50 and add occasional jokes without declaring a rep set complete. Audio failure must never interrupt tracking. Keep fallback language and voice behavior visible.
 
 ## 2. Count movement fairly
 
@@ -31,7 +31,7 @@ The [feature register](docs/features.md) records implementation, known failures 
 ## 4. Protect workout data
 
 - **DATA** Run counting locally. Default to no recording. Never capture audio for training. Separate account progress and training uploads. Respect verified ownership and deletion.
-- **REPORT** The owner replaced count reports with one unchecked training checkbox per camera set. Explain team access and retention before recording. Record only with consent, exclude rest and cancel on opt-out. Store silent video in Firebase Storage and metadata only in Firestore. Keep training disabled when storage is unavailable. Training and upload success must never determine a reward.
+- **REPORT** The owner replaced count reports with one unchecked training checkbox per camera set. Explain team access and retention before recording. Record only with consent, exclude rest and cancel on opt-out. Before saving a rep set, let the user confirm or correct the count. Store camera and confirmed counts with opted-in training metadata. Store silent video in Firebase Storage and metadata only in Firestore. Keep training disabled when storage is unavailable. Training and upload success must never determine a reward.
 - Allow deletion in settings and on account deletion. Delete raw working copies after evaluation. Already trained models cannot be reversed by deleting a video. Keep experimental models out of production until independently validated.
 
 ## 5. Maintain the contract

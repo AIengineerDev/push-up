@@ -76,7 +76,7 @@ const distance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.y-b.y);
 // Keep each leg's starting pose separate. A different leg returning cannot finish a rep.
 class FloorCounter {
  private sides=[this.fresh(),this.fresh()];
- private fresh(){return {ready:false,loaded:false,since:0,seen:-Infinity,stage:'',lift:0,across:0,down:0,reach:0,arm:0,depth:null as number|null,handReach:null as number|null}}
+ private fresh(){return {ready:false,loaded:false,since:0,seen:-Infinity,stage:'',lift:0,across:0,down:0,reach:0,arm:0,depth:null as number|null,handReach:null as number|null,handHeight:0}}
  private last=-Infinity;
  count=0;
  reset(){this.sides=[this.fresh(),this.fresh()]}
@@ -113,6 +113,7 @@ class FloorCounter {
    if(!side&&Math.abs(hip.y-torso.y)>scale*.75)continue;
    valid=true;
    const arm=dead?(hand===wrist?1:2):0;
+   const handHeight=dead?(opposite.y-hand.y)/scale:0;
    if(t-this.sides[i].seen>620)this.sides[i]=this.fresh();
    const leg=this.sides[i];leg.seen=t;
    const depthTravel=depth!==null&&leg.depth!==null?Math.abs(depth-leg.depth):0;
@@ -123,7 +124,7 @@ class FloorCounter {
     (dead?(arm!==leg.arm||Math.abs(reach-leg.reach)<.26):!side||Math.abs(across-leg.across)<.27)));
    const rise=leg.down-down;
    const lateral=Math.abs(across-leg.across);
-   const extended=arm===leg.arm&&reach-leg.reach>(arm===1?.22:.12)&&reach>.1;
+   const extended=arm===leg.arm&&(reach-leg.reach>(arm===1?.22:.12)&&reach>.1||leg.handHeight-handHeight>.27);
    const kneeTravel=down-leg.down;
    const lifted=dead?(kneeTravel>.17||(kneeTravel>.10&&lateral>.35)||(kneeTravel>-.08&&lateral>.35&&bend!==null&&bend>135))&&(extended||wristExtended):
     side?((!occludedHydrant&&(lateral>.33&&rise>.16||lateral>.15&&rise>.48))||(depthTravel>.45&&rise>.19))&&(bend===null||bend<165):
@@ -137,9 +138,9 @@ class FloorCounter {
      this.count++;this.last=t;
      // The return is also the next starting position. Keep the other leg calibrated.
      leg.loaded=false;
-     Object.assign(leg,{across,down,reach,arm,depth,handReach});break;
+     Object.assign(leg,{across,down,reach,arm,depth,handReach,handHeight});break;
     }
-    if(!leg.ready)Object.assign(leg,{across,down,reach,arm,depth,handReach});
+    if(!leg.ready)Object.assign(leg,{across,down,reach,arm,depth,handReach,handHeight});
     leg.ready=true;leg.loaded=false;
    }else if(lifted&&leg.ready&&!leg.loaded){leg.loaded=true;leg.lift=t}
   }

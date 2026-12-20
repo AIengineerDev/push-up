@@ -37,10 +37,10 @@ export function CoachSettings(){
     select('');setGender(g);setNote('');
    }}>{t(g==='male'?'Male':'Female')}</button>)}
   </div>
-  <small>{selected?t('Device voice override'):hasPack(lang)?'ElevenLabs':t('Using available device voices')}</small>
-  <label className="field">{t("Coach voice")}<select value={options.some(v=>v.id===selected)?selected:''} onChange={e=>{
+  <small>{lang==='en-US'?'ElevenLabs':selected?t('Device voice override'):hasPack(lang)?'ElevenLabs':t('Using available device voices')}</small>
+  {lang!=='en-US'&&<label className="field">{t("Coach voice")}<select value={options.some(v=>v.id===selected)?selected:''} onChange={e=>{
    localStorage.setItem('coach.voice.'+lang,e.target.value);select(e.target.value);setNote('');void play('').catch(()=>{});
-  }}><option value="">{t("Automatic")}</option>{options.map(v=><option key={v.id} value={v.id}>{t(v.name)}</option>)}</select></label>
+  }}><option value="">{t("Automatic")}</option>{options.map(v=><option key={v.id} value={v.id}>{t(v.name)}</option>)}</select></label>}
   <button className="button outline full" onClick={preview}>{t("Test coach voice")}</button>
   <p role="status">{t(note)}</p>
  </>;
