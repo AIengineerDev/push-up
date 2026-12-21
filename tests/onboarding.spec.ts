@@ -68,7 +68,7 @@ test('app language survives a restart and works during setup',async({page})=>{
  await page.getByRole('button',{name:'Українська'}).click();
  await page.reload();await expect(page.getByRole('heading',{name:/Спершу рух/})).toBeVisible();
  await expect(page.locator('html')).toHaveAttribute('lang','uk-UA');
- await page.screenshot({path:'/private/tmp/r16-uk.png',animations:'disabled',fullPage:true});
+ await page.screenshot({path:test.info().outputPath('r16-uk.png'),animations:'disabled',fullPage:true});
  
  await expect(page.locator('.locale-picker')).toHaveAttribute('aria-expanded','false');
  await page.locator('.locale-picker').click();
