@@ -254,3 +254,30 @@ it('counts a dead bug when the opposite arm extends mostly vertically in the cam
  }
  expect(counter.count).toBe(1);
 });
+
+describe('camera abs counters',()=>{
+ for(const id of ['crunch','bicycle-crunch','leg-raise'] as const){
+  for(const side of [0,1])it(id+' counts full cycles on side '+side+' and discards interrupted movement',()=>{
+   const c=new RepCounter(id);
+   let time=0;
+   function frame(active:boolean){
+    const points:Point[]=[];
+    const p=(x:number,y:number)=>({x,y,visibility:1});
+    points[11+side]=p(.25,id==='crunch'&&active?.55:.70);
+    points[23+side]=p(.5,.70);
+    points[25+side]=p(.65,active?.54:.70);
+    points[27+side]=p(.8,active?.38:.70);
+    points[14-side]=p(active?.62:.25,.54);
+    return c.update(points,time+=240);
+   }
+   frame(true);expect(frame(false).count).toBe(0);
+   frame(true);frame(true);expect(frame(false).count).toBe(1);
+   frame(true);expect(frame(false).count).toBe(1);
+   frame(true);frame(true);c.reset();expect(frame(false).count).toBe(1);
+   frame(true);frame(true);c.update([],time+=700);expect(frame(false).count).toBe(1);
+   frame(true);frame(true);c.update([],time+=80);expect(frame(false).count).toBe(2);
+   for(let n=0;n<11;n++){frame(true);frame(true);frame(false)}
+   expect(c.count).toBe(13);
+  });
+ }
+});

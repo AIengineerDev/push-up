@@ -2,7 +2,7 @@ import {activeDays,type Session} from './store';
 import {historyExercises as exercises} from './exercises';
 
 export function achievements(uid:string,sessions:Session[]){
- const rows=sessions.filter(s=>s.owner===uid);
+ const rows=sessions.filter(s=>s.owner===uid&&(s.reps>0||(s.durationSeconds??0)>0));
  const days=activeDays({sessions:rows}).size;
  const xp=days*25;
  const totals:Record<string,number>={};

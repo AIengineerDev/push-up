@@ -25,6 +25,9 @@ The current pipeline uses MediaPipe Pose Landmarker Lite on device, then exercis
 | Glute bridge | Rest → raise hips → return | Small projected hip angle, soft surface |
 | Donkey kick | Bent knee raises behind → returns | Repeated same leg, then alternate |
 | Fire hydrant | Knee opens sideways → returns | Hip visibility and foreshortening |
+| Crunches | Resting shoulders → curl → return | Check side framing and distinguish a head nod from a shoulder lift |
+| Bicycle crunches | Opposite elbow and knee approach → return | Check alternating sides, near-side occlusion and crossing limbs |
+| Leg raises | Extended legs → lift → lower | Compare both legs with the far ankle hidden and check bending knees |
 | Dead bug | Opposite arm and leg extend → return | Alternate sides, wrist briefly hidden |
 | Forearm plank | 30 valid seconds | Knees down, broken alignment and gaps |
 
@@ -45,3 +48,7 @@ Repeat each exercise on both sides and alternate 4 cycles. Try small projected h
 ## Build 25 pending verification
 
 For hydrants compare lateral and toward-camera lifts. For dead bugs check elbow occlusion and wrist travel from either side. Check squat performance against the previous build. Record camera counts before correcting. Check 1, 8, 10 and 13 reps and confirm the saved balance after restarting. Do not report corrected counts as detector accuracy.
+
+## REPS-ABS-01 · 2026-12-21
+
+The prior generic knee counter could not distinguish a shoulder curl with stationary legs. Synthetic trajectories now exercise the three separate movements, both sides, transient loss, reset and continuous counting. Real camera results are still open. Compare spoken counts, saved reps and a manual tally with the protocol above before claiming device accuracy.

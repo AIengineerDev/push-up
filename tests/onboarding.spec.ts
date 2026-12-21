@@ -12,7 +12,7 @@ test('first launch explains the flow, offers registration and immediately opens 
  await page.getByRole('button',{name:/All eligible apps/}).click();
  await expect(page.getByRole('button',{name:/All eligible apps/})).toHaveAttribute('aria-pressed','true');
  await page.screenshot({path:'docs/onboarding-apps.png',animations:'disabled',fullPage:true});
- await page.getByRole('button',{name:'Set up protection later'}).click();await expect(page.locator('.move-grid button')).toHaveCount(9);await page.getByRole('button',{name:'Skip'}).click();
+ await page.getByRole('button',{name:'Set up protection later'}).click();await expect(page.locator('.move-grid button')).toHaveCount(11);await page.getByRole('button',{name:'Skip'}).click();
  await expect(page.getByRole('heading',{name:/Less scrolling/})).toBeVisible();await page.reload();
  await expect(page.getByRole('heading',{name:/Less scrolling/})).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);

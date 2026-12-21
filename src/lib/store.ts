@@ -25,7 +25,7 @@ export function earn(s:AppState,session:Omit<Session,'minutes'>,now=Date.now()):
  const movement=exercises.find(e=>e.id===session.exercise);
  if(!movement||(session.mode!==movement.tracking&&!(session.mode==='guided'&&!movement.timedSeconds)))return s;
  const timedSeconds=movement.timedSeconds;
- if(timedSeconds?(session.durationSeconds!==timedSeconds||session.reps!==0):(!Number.isSafeInteger(session.reps)||session.reps<1))return s;
+ if(timedSeconds?(session.durationSeconds!==timedSeconds||session.reps!==0):(!Number.isSafeInteger(session.reps)||session.reps<0||(session.reps===0&&session.mode!=='guided')))return s;
  const minutes=timedSeconds?1:repReward(session.reps,effectiveRate(s));
  if(!Number.isSafeInteger(Math.round(minutes*60)))return s;
  // Only the portion left after repayment becomes expiring credit.
@@ -38,7 +38,7 @@ export function spend(s:AppState,minutes:number,now=Date.now()):AppState {
  const credits=s.credits.filter(c=>c.expiresAt>now).sort((a,b)=>a.expiresAt-b.expiresAt).map(c=>{const units=Math.round(c.minutes*60);const used=Math.min(units,remaining);remaining-=used;return {...c,minutes:(units-used)/60};}).filter(c=>c.minutes>0);
  return {...s,credits};
 }
-export function activeDays(s:Pick<AppState,'sessions'>){return new Set(s.sessions.map(x=>localDay(new Date(x.date))));}
+export function activeDays(s:Pick<AppState,'sessions'>){return new Set(s.sessions.filter(x=>x.reps>0||(x.durationSeconds??0)>0).map(x=>localDay(new Date(x.date))));}
 
 export function finishPendingPass(s:AppState,requestId:string,now=Date.now()):AppState {
  if(!s.pendingPass||s.pendingPass.requestId!==requestId)return s;

@@ -20,7 +20,7 @@ test('protected native resume opens swipe picker without granting access',async(
  });
  await page.setViewportSize({width:390,height:844});await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/');
  await expect(page.getByRole('dialog',{name:'Choose an exercise to earn time'})).toBeVisible();
- await page.getByRole('button',{name:'Next exercise'}).click();await expect(page.getByText('2 / 9')).toBeVisible();
+ await page.getByRole('button',{name:'Next exercise'}).click();await expect(page.getByText('2 / 11')).toBeVisible();
  await page.screenshot({path:'docs/swipe-exercises.png',animations:'disabled'});
  await page.getByRole('button',{name:'Bodyweight squats',exact:true}).click();await expect(page.getByRole('button',{name:'Try again'})).toBeVisible();
  await page.evaluate(()=>window.dispatchEvent(new Event('reps:resume')));await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -92,12 +92,18 @@ test('older iOS asks once for alerts and shows actual coach output',async({page}
   expect(spoken.clip).toBe((pack[gender==='Male'?'male:en-US':'female:en-US'] as Record<string,string>)[spoken.phrase]);
  }
  expect(await page.evaluate(()=>localStorage.getItem('coach.gender'))).toBe('male');
- for(const [locale,word] of [['uk-UA','Стеж'],['ru-RU','технику'],['en-US','Hold form']]){
+ for(const [locale,word] of [['uk-UA','Стеж'],['ru-RU','технику']]){
   await page.getByLabel('Coach language').selectOption(locale);
   await page.getByRole('combobox',{name:'Coach voice'}).selectOption('voice-'+locale);
   await page.getByRole('button',{name:'Test coach voice'}).click();
   expect(await page.evaluate(()=>(window as any).spoken)).toMatchObject({language:locale,voiceId:'voice-'+locale,phrase:expect.stringContaining(word)});
  }
+ await page.getByLabel('Coach language').selectOption('en-US');
+ await expect(page.getByRole('combobox',{name:'Coach voice'})).toHaveCount(0);
+ await page.getByRole('button',{name:'Test coach voice'}).click();
+ const english=await page.evaluate(()=>(window as any).spoken);
+ expect(english).toMatchObject({language:'en-US',gender:'male',clip:expect.any(String)});
+ expect(english.clip).toBe((pack['male:en-US'] as Record<string,string>)[english.phrase]);
  await page.evaluate(()=>window.dispatchEvent(new Event('reps:resume')));
  await expect(page.getByRole('dialog',{name:'Choose an exercise to earn time'})).toBeVisible();
  expect(await page.evaluate(()=>(window as any).asks)).toBe(1);
@@ -168,9 +174,12 @@ test('emergency pass only charges after confirmation and native success',async({
  await page.screenshot({path:'docs/emergency-unlock.png',animations:'disabled'});
  const confirm=modal.getByRole('button',{name:'Unlock for 5 min'});
  await confirm.click();await expect(modal.getByRole('alert')).toContainText('unchanged');
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('booty.state.v1')!).debt??0)).toBe(0);
  await confirm.click();await expect(page.getByText(/Unlocked · [45]:/)).toBeVisible();
  expect(await page.evaluate(()=>[(window as any).pass.seconds,JSON.parse(localStorage.getItem('booty.state.v1')!).debt])).toEqual([300,5]);
  await page.reload();await open();await expect(modal.getByText('-8 min',{exact:true})).toBeVisible();
+ // Viewing the next offer must not activate a pass or increase existing debt.
+ expect(await page.evaluate(()=>[(window as any).tries,JSON.parse(localStorage.getItem('booty.state.v1')!).debt])).toEqual([0,5]);
 });
 
 test('a seconds-based rate survives reload and appears in the bank',async({page})=>{

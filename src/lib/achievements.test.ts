@@ -11,3 +11,8 @@ it('separates accounts and preserves badges across empty and repeated syncs',()=
  expect(mergeProgress(achievements('me',[]),p)).toEqual(p);
  expect(mergeProgress(p,p)).toEqual(p);
 });
+
+it('zero corrections keep history without awarding a streak or badge',()=>{
+ const p=achievements('me',[{id:'zero',owner:'me',exercise:'crunch',reps:0,minutes:0,date:new Date().toISOString(),mode:'guided'}]);
+ expect(p).toMatchObject({sets:0,days:0,xp:0,badges:[],totals:{}});
+});

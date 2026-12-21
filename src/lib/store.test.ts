@@ -102,3 +102,15 @@ it('charges a one minute emergency only once and repays it first',()=>{
  expect(balance(applyShieldReceipt(s,receipt),now)).toBe(-1);
  expect(balance(earn(s,session,now),now)).toBe(4);
 });
+
+it('retains corrected zero abs sets without credit and deduplicates retries',()=>{
+ const entry={...session,mode:'guided' as const,exercise:'crunch',reps:0};
+ const saved=earn(initialState,entry,now);
+ expect(saved.sessions[0]).toMatchObject({...entry,minutes:0});
+ expect(balance(saved,now)).toBe(0);
+ expect(earn(saved,entry,now)).toBe(saved);
+ for(const exercise of ['crunch','leg-raise','bicycle-crunch']){
+  const next=earn(initialState,{...session,exercise,reps:13},now);
+  expect(balance(next,now)).toBe(13);
+ }
+});

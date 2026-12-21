@@ -8,8 +8,41 @@ export class RepCounter {
  count=0;
  constructor(public exercise:ExerciseId){}
  // Reset a partial cycle, keeping completed reps when a camera session is interrupted.
- reset(){this.restAngle=Infinity;this.floor.reset();this.phase='ready';this.baseline=false;this.stableAt=0;this.candidate='';this.frames=0;this.smoothed=null;this.side=null;this.lastSample=null;this.lastSeen=null;this.standing=0;}
+ reset(){this.absPeak=false;this.restAngle=Infinity;this.floor.reset();this.phase='ready';this.baseline=false;this.stableAt=0;this.candidate='';this.frames=0;this.smoothed=null;this.side=null;this.lastSample=null;this.lastSeen=null;this.standing=0;}
+ private absPeak=false;
+ private absFrame(points:Point[],time:number){
+  const bike=this.exercise==='bicycle-crunch', legs=this.exercise==='leg-raise';
+  const samples=[];
+  for(const i of [0,1]){
+   const shoulder=points[11+i],hip=points[23+i],knee=points[25+i],ankle=points[27+i],elbow=points[14-i];
+   const joints=legs?[shoulder,hip,knee,ankle]:bike?[shoulder,hip,knee,elbow]:[shoulder,hip];
+   if(!joints.every(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&(p.visibility??0)>=.4))continue;
+   const scale=distance(shoulder,hip);
+   if(scale<.06||Math.abs(shoulder.x-hip.x)<scale*.45)continue;
+   if(legs&&angle(hip,knee,ankle)<145)continue;
+   const v=legs?(hip.y-ankle.y)/scale:bike?distance(knee,elbow)/scale:(hip.y-shoulder.y)/scale;
+   samples.push(v);
+  }
+  if(this.lastSeen!==null&&time-this.lastSeen>450)this.reset();
+  if(!samples.length)return {valid:false,count:this.count,phase:this.phase,cue:'Keep your whole body in view'};
+  this.lastSeen=time;
+  const value=bike||legs?Math.min(...samples):Math.max(...samples);
+  const start=bike?value>1:legs?Math.abs(value)<.36:Math.abs(value)<.2;
+  const action=bike?value<.56:legs?value>.8:value>.39;
+  const confirmedAction=action&&this.absPeak;
+  this.absPeak=action&&this.baseline;
+  if(start){
+   if(this.baseline&&this.phase==='loaded'&&time-this.loadedAt>=130&&time-this.lastRep>=430){
+    this.count++;this.lastRep=time;
+   }
+   this.phase='ready';this.baseline=true;
+  }else if(confirmedAction&&this.baseline&&this.phase==='ready'){
+   this.phase='loaded';this.loadedAt=time;
+  }
+  return {valid:true,count:this.count,phase:this.phase,cue:!this.baseline?'Find your starting position':this.phase==='loaded'?'Return slowly':'Move with control'};
+ }
  update(points:Point[],time:number):{count:number;cue:string;valid:boolean;phase:string}{
+  if(this.exercise==='crunch'||this.exercise==='bicycle-crunch'||this.exercise==='leg-raise')return this.absFrame(points,time);
   if(this.exercise==='kickback'||this.exercise==='hydrant'||this.exercise==='deadbug'){
    const update=this.floor.update(this.exercise,points,time);
    this.count=update.count;
