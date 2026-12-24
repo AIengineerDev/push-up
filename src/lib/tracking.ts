@@ -4,12 +4,18 @@ export function angle(a:Point,b:Point,c:Point){const x=a.x-b.x,y=a.y-b.y,u=c.x-b
 export class RepCounter {
  private restAngle=Infinity;
  private floor = new FloorCounter();
- private phase:'ready'|'loaded'='ready';private baseline=false;private stableAt=0;private candidate='';private frames=0;private lastRep=-Infinity;private lastSeen:number|null=null;private lastSample:number|null=null;private smoothed:number|null=null;private side:number|null=null;private standing=0;private loadedAt=0;
+ private phase:'ready'|'loaded'='ready';private baseline=false;private stableAt=0;private candidate='';private frames=0;private lastRep=-Infinity;private lastSeen:number|null=null;private lastSample:number|null=null;private smoothed:number|null=null;private side:number|null=null;private standing=0;
+ private loadedAt=0;
  count=0;
  constructor(public exercise:ExerciseId){}
  // Reset a partial cycle, keeping completed reps when a camera session is interrupted.
- reset(){this.absPeak=false;this.restAngle=Infinity;this.floor.reset();this.phase='ready';this.baseline=false;this.stableAt=0;this.candidate='';this.frames=0;this.smoothed=null;this.side=null;this.lastSample=null;this.lastSeen=null;this.standing=0;}
+ reset(){this.bikeStart=0;this.bikePeak=0;this.bikeLoaded=0;this.loadedAt=0;this.absAnchor=null;this.absPeak=false;this.restAngle=Infinity;this.floor.reset();this.phase='ready';this.baseline=false;this.stableAt=0;this.candidate='';this.frames=0;this.smoothed=null;this.side=null;this.lastSample=null;this.lastSeen=null;this.standing=0;}
+ private absAnchor:{x:number;y:number;scale:number}|null=null;
  private absPeak=false;
+ // One bit per diagonal knee/elbow pair. Visibility changes cannot join two partial cycles.
+ private bikeStart=0;
+ private bikePeak=0;
+ private bikeLoaded=0;
  private absFrame(points:Point[],time:number){
   const bike=this.exercise==='bicycle-crunch', legs=this.exercise==='leg-raise';
   const samples=[];
@@ -21,17 +27,39 @@ export class RepCounter {
    if(scale<.06||Math.abs(shoulder.x-hip.x)<scale*.45)continue;
    if(legs&&angle(hip,knee,ankle)<145)continue;
    const v=legs?(hip.y-ankle.y)/scale:bike?distance(knee,elbow)/scale:(hip.y-shoulder.y)/scale;
-   samples.push(v);
+   samples.push({pair:1<<i,v,x:hip.x,y:hip.y,scale});
   }
   if(this.lastSeen!==null&&time-this.lastSeen>450)this.reset();
   if(!samples.length)return {valid:false,count:this.count,phase:this.phase,cue:'Keep your whole body in view'};
+  // A sudden relocation is not a return by the same athlete. Either side may remain visible.
+  const anchor=this.absAnchor;
+  if(anchor&&!samples.some(s=>Math.hypot(s.x-anchor.x,s.y-anchor.y)<=.85*Math.max(s.scale,anchor.scale)))this.reset();
+  // Retain the calibrated hip through the entire action, including gradual drift.
   this.lastSeen=time;
-  const value=bike||legs?Math.min(...samples):Math.max(...samples);
+  const values=samples.map(s=>s.v);
+  const value=bike||legs?Math.min(...values):Math.max(...values);
   const start=bike?value>1:legs?Math.abs(value)<.36:Math.abs(value)<.2;
   const action=bike?value<.56:legs?value>.8:value>.39;
+  if(bike){
+   let extended=0, contracted=0;
+   for(const sample of samples){
+    if(sample.v>1)extended|=sample.pair;
+    if(sample.v<.56)contracted|=sample.pair;
+   }
+   if(this.phase==='loaded' && !(extended & this.bikeLoaded)){
+    return {valid:true,count:this.count,phase:this.phase,cue:'Return slowly'};
+   }
+   if(start)this.bikeStart=extended;
+   const peak=contracted & this.bikeStart;
+   const confirmed=peak & this.bikePeak;
+   this.bikePeak=peak;
+   if(this.phase==='ready' && confirmed)this.bikeLoaded=confirmed;
+   this.absPeak=Boolean(confirmed);
+  }
   const confirmedAction=action&&this.absPeak;
   this.absPeak=action&&this.baseline;
   if(start){
+   this.absAnchor=samples[0];
    if(this.baseline&&this.phase==='loaded'&&time-this.loadedAt>=130&&time-this.lastRep>=430){
     this.count++;this.lastRep=time;
    }

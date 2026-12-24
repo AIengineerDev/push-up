@@ -52,3 +52,12 @@ For hydrants compare lateral and toward-camera lifts. For dead bugs check elbow 
 ## REPS-ABS-01 · 2026-12-21
 
 The prior generic knee counter could not distinguish a shoulder curl with stationary legs. Synthetic trajectories now exercise the three separate movements, both sides, transient loss, reset and continuous counting. Real camera results are still open. Compare spoken counts, saved reps and a manual tally with the protocol above before claiming device accuracy.
+
+### Reproducing the abs checks
+
+- In `src/lib/tracking.test.ts`, inspect the two visible sides, short occlusion and interrupted cycles. The relocation test moves the hip anchor during an unfinished cycle. It cannot distinguish two people occupying the same position.
+- In `tests/app.spec.ts`, run the three “camera counts” cases. Simulated landmarks drive the session through 13 returns and two immediate submit clicks. The crunch case also changes languages and backgrounds the page before confirmation. The zero-correction case distinguishes an empty field from the string “0”.
+- In `src/lib/store.test.ts`, compare eight reps at five minutes per ten (240 seconds) and five at one minute per seven (43 seconds). The local ledger expresses the rounded duration in minutes. Confirm that retrying with a cloned entry adds no credit.
+- Compare `SessionView.tsx` with `App.tsx` and `firebase.ts`. Each new set gets a UUID and a keyed view. A correction uses guided mode, displayed as self-reported. A zero correction discards the clip locally. The separate training uploader sends version 24 metadata only for saved clips. The protocol version is independent of the app build.
+
+Phone verification remains open. Record device, OS, build, manual tally, detected reps, spoken counts and balance after restart for each movement. Compare slow and fast transitions and switching sides or people mid-cycle.

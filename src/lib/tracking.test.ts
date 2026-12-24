@@ -281,3 +281,51 @@ describe('camera abs counters',()=>{
   });
  }
 });
+
+it('keeps confirmed crunches across a side switch and rejects a different person returning',()=>{
+ const c=new RepCounter('crunch');
+ let time=0;
+ function frame(lift:boolean,side:number,x:number){
+  const points:Point[]=[];
+  points[11+side]={x:x-.25,y:lift?.55:.7,visibility:1};
+  points[23+side]={x,y:.7,visibility:1};
+  return c.update(points,time+=230).count;
+ }
+ frame(false,0,.35);frame(true,0,.35);frame(true,0,.35);
+ expect(frame(false,1,.36)).toBe(1);
+ frame(true,1,.36);frame(true,1,.36);
+ expect(frame(false,0,.85)).toBe(1);
+ frame(true,0,.85);frame(true,0,.85);
+ expect(frame(false,0,.85)).toBe(2);
+ // Each adjacent displacement is small, but the returning hip is far from the baseline.
+ frame(true,0,.72);frame(true,0,.59);
+ expect(frame(false,0,.46)).toBe(2);
+});
+
+it('requires movement of the same elbow and knee pair for a bicycle crunch', () => {
+ const counter = new RepCounter('bicycle-crunch');
+ const points = Array.from({length: 33}, () => ({x: .5, y: .6, visibility: 1}));
+ points[11].x = points[12].x = .3;
+ points[25].x = .75;
+ points[14].x = .35;
+ points[26].x = .47;
+ points[13].x = .42;
+ for (const time of [0, 100, 200, 400]) {
+  points[13].visibility = time === 0 || time === 400 ? 0 : 1;
+  counter.update(points, time);
+ }
+ expect(counter.count).toBe(0);
+
+ // A real contraction must also return on the same side before earning credit.
+ points[13].visibility = 1;
+ points[13].x = .2;
+ counter.update(points, 600);
+ points[13].x = .42;
+ counter.update(points, 700);
+ counter.update(points, 800);
+ points[13].visibility = 0;
+ expect(counter.update(points, 1000).count).toBe(0);
+ points[13].visibility = 1;
+ points[13].x = .2;
+ expect(counter.update(points, 1100).count).toBe(1);
+});

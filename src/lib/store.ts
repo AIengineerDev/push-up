@@ -14,7 +14,11 @@ export function durationLabel(n:number){
  const sec=Math.round(Math.abs(n)*60);
  return (n<0?'-':'')+(sec%60?(sec>=60?Math.floor(sec/60)+' min ':'')+(sec%60)+' sec':sec/60+' min');
 }
-export function repReward(reps:number,rate:number){return Math.round(Math.max(0,Math.floor(reps))*rate*6)/60;}
+// The ledger stores minutes. Round the entire set once in seconds before conversion.
+export function repReward(reps:number,minutesPerTen:number){
+ const wholeSeconds=Math.round(Math.max(0,Math.floor(reps))*minutesPerTen*60/10);
+ return wholeSeconds/60;
+}
 export const key='booty.state.v1';
 export function loadState():AppState {try{const p=JSON.parse(localStorage.getItem(key)||'null');if(p?.version===1&&Array.isArray(p.credits)&&Array.isArray(p.sessions)&&Array.isArray(p.selectedApps))return {...initialState,...p,debt:wholeSeconds(p.debt)&&p.debt>0?p.debt:0,minutesPerTenReps:rewardRate(p.minutesPerTenReps),credits:p.credits.filter((c:Credit)=>Number.isFinite(c.minutes)&&c.minutes>=0&&Number.isFinite(c.expiresAt)),sessions:p.sessions.filter((s:Session)=>typeof s.id==='string'&&Number.isFinite(s.minutes)&&Number.isFinite(s.reps))};}catch{/* recover locally */}return {...initialState};}
 export function balance(s:AppState,now=Date.now()){return Math.round(s.credits.filter(c=>c.expiresAt>now).reduce((sum,c)=>sum+c.minutes,0-(s.debt??0))*60)/60;}

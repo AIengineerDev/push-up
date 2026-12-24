@@ -109,8 +109,24 @@ it('retains corrected zero abs sets without credit and deduplicates retries',()=
  expect(saved.sessions[0]).toMatchObject({...entry,minutes:0});
  expect(balance(saved,now)).toBe(0);
  expect(earn(saved,entry,now)).toBe(saved);
+ expect(earn(saved,structuredClone(entry),now+1)).toBe(saved);
+ expect(saved.sessions.filter(s=>s.id===entry.id)).toHaveLength(1);
+ expect(earn(initialState,{...entry,mode:'camera'},now)).toBe(initialState);
  for(const exercise of ['crunch','leg-raise','bicycle-crunch']){
   const next=earn(initialState,{...session,exercise,reps:13},now);
   expect(balance(next,now)).toBe(13);
  }
+});
+
+it('credits eight abs reps at five minutes per ten as exactly 240 seconds',()=>{
+ const state=earn({...initialState,minutesPerTenReps:5},{...session,exercise:'crunch',reps:8},now);
+ expect(state.credits[0].minutes*60).toBe(240);
+ expect(state.sessions[0].minutes).toBe(4);
+ expect(earn(state,{...session,exercise:"crunch",reps:8},now+1)).toBe(state);
+});
+
+it('rounds the set once when each rep is worth 60/7 seconds',()=>{
+ const result=earn({...initialState,ratio:{minutes:1,reps:7}},{...session,exercise:'leg-raise',reps:5},now);
+ expect(result.credits[0].minutes).toBe(43/60);
+ expect(balance(result,now)).toBe(43/60);
 });
