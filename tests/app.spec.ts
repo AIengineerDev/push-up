@@ -68,7 +68,7 @@ test('core filter includes both exercises and plank rest does not earn time',asy
 });
 
 test('registration and reset controls remain available without forcing an account',async({page})=>{
- await page.getByRole('button',{name:/^Settings(?: & account)?$/}).click();
+ await page.getByRole('button',{name:'Settings',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Account & backup'})).toBeVisible();
  await page.getByRole('button',{name:'New here? Create an account'}).click();
  await expect(page.getByRole('button',{name:'Create account',exact:true})).toBeVisible();
