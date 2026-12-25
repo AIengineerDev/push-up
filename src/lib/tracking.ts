@@ -4,12 +4,73 @@ export function angle(a:Point,b:Point,c:Point){const x=a.x-b.x,y=a.y-b.y,u=c.x-b
 export class RepCounter {
  private restAngle=Infinity;
  private floor = new FloorCounter();
- private phase:'ready'|'loaded'='ready';private baseline=false;private stableAt=0;private candidate='';private frames=0;private lastRep=-Infinity;private lastSeen:number|null=null;private lastSample:number|null=null;private smoothed:number|null=null;private side:number|null=null;private standing=0;private loadedAt=0;
+ private phase:'ready'|'loaded'='ready';private baseline=false;private stableAt=0;private candidate='';private frames=0;private lastRep=-Infinity;private lastSeen:number|null=null;private lastSample:number|null=null;private smoothed:number|null=null;private side:number|null=null;private standing=0;
+ private loadedAt=0;
  count=0;
  constructor(public exercise:ExerciseId){}
  // Reset a partial cycle, keeping completed reps when a camera session is interrupted.
- reset(){this.restAngle=Infinity;this.floor.reset();this.phase='ready';this.baseline=false;this.stableAt=0;this.candidate='';this.frames=0;this.smoothed=null;this.side=null;this.lastSample=null;this.lastSeen=null;this.standing=0;}
+ reset(){this.bikeStart=0;this.bikePeak=0;this.bikeLoaded=0;this.loadedAt=0;this.absAnchor=null;this.absPeak=false;this.restAngle=Infinity;this.floor.reset();this.phase='ready';this.baseline=false;this.stableAt=0;this.candidate='';this.frames=0;this.smoothed=null;this.side=null;this.lastSample=null;this.lastSeen=null;this.standing=0;}
+ private absAnchor:{x:number;y:number;scale:number}|null=null;
+ private absPeak=false;
+ // One bit per diagonal knee/elbow pair. Visibility changes cannot join two partial cycles.
+ private bikeStart=0;
+ private bikePeak=0;
+ private bikeLoaded=0;
+ private absFrame(points:Point[],time:number){
+  const bike=this.exercise==='bicycle-crunch', legs=this.exercise==='leg-raise';
+  const samples=[];
+  for(const i of [0,1]){
+   const shoulder=points[11+i],hip=points[23+i],knee=points[25+i],ankle=points[27+i],elbow=points[14-i];
+   const joints=legs?[shoulder,hip,knee,ankle]:bike?[shoulder,hip,knee,elbow]:[shoulder,hip];
+   if(!joints.every(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&(p.visibility??0)>=.4))continue;
+   const scale=distance(shoulder,hip);
+   if(scale<.06||Math.abs(shoulder.x-hip.x)<scale*.45)continue;
+   if(legs&&angle(hip,knee,ankle)<145)continue;
+   const v=legs?(hip.y-ankle.y)/scale:bike?distance(knee,elbow)/scale:(hip.y-shoulder.y)/scale;
+   samples.push({pair:1<<i,v,x:hip.x,y:hip.y,scale});
+  }
+  if(this.lastSeen!==null&&time-this.lastSeen>450)this.reset();
+  if(!samples.length)return {valid:false,count:this.count,phase:this.phase,cue:'Keep your whole body in view'};
+  // A sudden relocation is not a return by the same athlete. Either side may remain visible.
+  const anchor=this.absAnchor;
+  if(anchor&&!samples.some(s=>Math.hypot(s.x-anchor.x,s.y-anchor.y)<=.85*Math.max(s.scale,anchor.scale)))this.reset();
+  // Retain the calibrated hip through the entire action, including gradual drift.
+  this.lastSeen=time;
+  const values=samples.map(s=>s.v);
+  const value=bike||legs?Math.min(...values):Math.max(...values);
+  const start=bike?value>1:legs?Math.abs(value)<.36:Math.abs(value)<.2;
+  const action=bike?value<.56:legs?value>.8:value>.39;
+  if(bike){
+   let extended=0, contracted=0;
+   for(const sample of samples){
+    if(sample.v>1)extended|=sample.pair;
+    if(sample.v<.56)contracted|=sample.pair;
+   }
+   if(this.phase==='loaded' && !(extended & this.bikeLoaded)){
+    return {valid:true,count:this.count,phase:this.phase,cue:'Return slowly'};
+   }
+   if(start)this.bikeStart=extended;
+   const peak=contracted & this.bikeStart;
+   const confirmed=peak & this.bikePeak;
+   this.bikePeak=peak;
+   if(this.phase==='ready' && confirmed)this.bikeLoaded=confirmed;
+   this.absPeak=Boolean(confirmed);
+  }
+  const confirmedAction=action&&this.absPeak;
+  this.absPeak=action&&this.baseline;
+  if(start){
+   this.absAnchor=samples[0];
+   if(this.baseline&&this.phase==='loaded'&&time-this.loadedAt>=130&&time-this.lastRep>=430){
+    this.count++;this.lastRep=time;
+   }
+   this.phase='ready';this.baseline=true;
+  }else if(confirmedAction&&this.baseline&&this.phase==='ready'){
+   this.phase='loaded';this.loadedAt=time;
+  }
+  return {valid:true,count:this.count,phase:this.phase,cue:!this.baseline?'Find your starting position':this.phase==='loaded'?'Return slowly':'Move with control'};
+ }
  update(points:Point[],time:number):{count:number;cue:string;valid:boolean;phase:string}{
+  if(this.exercise==='crunch'||this.exercise==='bicycle-crunch'||this.exercise==='leg-raise')return this.absFrame(points,time);
   if(this.exercise==='kickback'||this.exercise==='hydrant'||this.exercise==='deadbug'){
    const update=this.floor.update(this.exercise,points,time);
    this.count=update.count;
@@ -57,14 +118,14 @@ export class RepCounter {
   const depth=Math.min(pushup?132:133,this.standing-(pushup?32:34));
   // Confirm a second sample near the turning point even if motion already reversed.
   const margin=this.frames>0?6:0;
-  const ready=raised?v<=this.restAngle+10&&v<163:v>=extended-(this.candidate==='ready'?margin:0);
-  const loaded=raised?v>=Math.max(130,this.restAngle+16):v<=depth+(this.candidate==='loaded'?margin:0)&&raw<=depth+10;
+  const ready=raised?v<=this.restAngle+6:v>=extended-(this.candidate==='ready'?margin:0);
+  const loaded=raised?v>=this.restAngle+12:v<=depth+(this.candidate==='loaded'?margin:0)&&raw<=depth+10;
   const target=ready?'ready':loaded?'loaded':'between';
   if(target!==this.candidate){this.candidate=target;this.stableAt=time;this.frames=1}else this.frames++;
   if(this.frames>=2&&time-this.stableAt>=30){
    if(!this.baseline&&ready)this.baseline=true;
    else if(this.baseline&&this.phase==='ready'&&loaded){this.phase='loaded';this.loadedAt=this.stableAt;}
-   else if(this.baseline&&this.phase==='loaded'&&ready&&time-this.lastRep>=430&&time-this.loadedAt>=145){this.count++;this.phase='ready';this.lastRep=time;}
+   else if(this.baseline&&this.phase==='loaded'&&ready&&time-this.lastRep>=430&&time-this.loadedAt>=(raised?90:145)){this.count++;this.phase='ready';this.lastRep=time;}
   }
   return {count:this.count,valid:true,phase:this.phase,cue:!this.baseline?(raised?'Start with hips resting comfortably':pushup?'Start with your arms comfortably extended':'Stand comfortably to calibrate'):this.phase==='loaded'?'Nice depth. Return to your starting position.':raised?'Lift your hips gently':pushup?'Bend your arms, then press back up.':'Bend your knees, then stand tall. No pause needed.'};
  }
@@ -76,7 +137,7 @@ const distance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.y-b.y);
 // Keep each leg's starting pose separate. A different leg returning cannot finish a rep.
 class FloorCounter {
  private sides=[this.fresh(),this.fresh()];
- private fresh(){return {ready:false,loaded:false,since:0,seen:-Infinity,stage:'',lift:0,across:0,down:0,reach:0,arm:0,depth:null as number|null,handReach:null as number|null}}
+ private fresh(){return {ready:false,loaded:false,since:0,seen:-Infinity,stage:'',lift:0,across:0,down:0,reach:0,arm:0,depth:null as number|null,handReach:null as number|null,handHeight:0}}
  private last=-Infinity;
  count=0;
  reset(){this.sides=[this.fresh(),this.fresh()]}
@@ -89,7 +150,11 @@ class FloorCounter {
    const usable=(q:Point)=>q&&Number.isFinite(q.x)&&Number.isFinite(q.y)&&(q.visibility??0)>=.38;
    // Use one reference per limb. A hidden ankle or a flickering wrist
    // should not erase a visible hip/knee or opposite elbow cycle.
-   if(!usable(hip)||!usable(knee))continue;
+   // In profile the near leg often occludes the far leg. Keep its own
+   // baseline when depth is still available and the body is visible.
+   const partiallyVisible=(q:Point)=>q&&Number.isFinite(q.x)&&Number.isFinite(q.y)&&Number.isFinite(q.z)&&(q.visibility??0)>=.20;
+   const occludedHydrant=side&&(!usable(hip)||!usable(knee))&&partiallyVisible(hip)&&partiallyVisible(knee)&&usable(p[24-i])&&(usable(shoulder)||usable(opposite));
+   if((!usable(hip)||!usable(knee))&&!occludedHydrant)continue;
    const elbow=p[14-i];
    const hand=usable(elbow)?elbow:wrist;
    const torso=dead?opposite:usable(shoulder)?shoulder:opposite;
@@ -109,6 +174,7 @@ class FloorCounter {
    if(!side&&Math.abs(hip.y-torso.y)>scale*.75)continue;
    valid=true;
    const arm=dead?(hand===wrist?1:2):0;
+   const handHeight=dead?(opposite.y-hand.y)/scale:0;
    if(t-this.sides[i].seen>620)this.sides[i]=this.fresh();
    const leg=this.sides[i];leg.seen=t;
    const depthTravel=depth!==null&&leg.depth!==null?Math.abs(depth-leg.depth):0;
@@ -116,24 +182,26 @@ class FloorCounter {
    const base=dead?down<-.2&&hand.y<opposite.y-scale*.14&&Math.abs(reach)<.65:
     side?down>.35&&Math.abs(across)<.85:down>.34&&angle(torso,hip,knee)<123;
    const start=base&&!wristExtended&&depthTravel<.36&&(!leg.ready||(Math.abs(down-leg.down)<.24&&
-    (dead?Math.abs(reach-leg.reach)<.26:!side||Math.abs(across-leg.across)<.27)));
+    (dead?(arm!==leg.arm||Math.abs(reach-leg.reach)<.26):!side||Math.abs(across-leg.across)<.27)));
    const rise=leg.down-down;
    const lateral=Math.abs(across-leg.across);
-   const extended=reach-(arm===leg.arm?leg.reach:0)>(arm===1?.32:.17)&&reach>.16;
-   const lifted=dead?(down-leg.down>.21||(down-leg.down>.12&&lateral>.38))&&(extended||wristExtended):
-    side?((lateral>.33&&rise>.16)||(lateral>.15&&rise>.48)||(depthTravel>.45&&rise>.24))&&(bend===null||bend<165):
+   const extended=arm===leg.arm&&(reach-leg.reach>(arm===1?.22:.12)&&reach>.1||leg.handHeight-handHeight>.27);
+   const kneeTravel=down-leg.down;
+   const lifted=dead?(kneeTravel>.17||(kneeTravel>.10&&lateral>.35)||(kneeTravel>-.08&&lateral>.35&&bend!==null&&bend>135))&&(extended||wristExtended):
+    side?((!occludedHydrant&&(lateral>.33&&rise>.16||lateral>.15&&rise>.48))||(depthTravel>.45&&rise>.19))&&(bend===null||bend<165):
     angle(torso,hip,knee)>132&&rise>.28&&down<.36&&(bend===null||bend<155);
    const stage=start?'base':lifted?'lift':'';
    if(stage!==leg.stage){leg.stage=stage;leg.since=t;continue}
    if(t-leg.since<35)continue;
    if(start){
-    if(leg.loaded&&t-leg.lift>=145&&t-this.last>430){
+    if((dead||side)&&leg.loaded&&(t-leg.lift<(dead?90:145)||t-this.last<=(dead?300:430)))continue;
+    if(leg.loaded&&t-leg.lift>=(dead?90:145)&&t-this.last>(dead?300:430)){
      this.count++;this.last=t;
      // The return is also the next starting position. Keep the other leg calibrated.
      leg.loaded=false;
-     Object.assign(leg,{across,down,reach,arm,depth,handReach});break;
+     Object.assign(leg,{across,down,reach,arm,depth,handReach,handHeight});break;
     }
-    if(!leg.ready)Object.assign(leg,{across,down,reach,arm,depth,handReach});
+    if(!leg.ready)Object.assign(leg,{across,down,reach,arm,depth,handReach,handHeight});
     leg.ready=true;leg.loaded=false;
    }else if(lifted&&leg.ready&&!leg.loaded){leg.loaded=true;leg.lift=t}
   }

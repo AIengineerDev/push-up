@@ -12,7 +12,7 @@ final class ShieldAction: ShieldActionDelegate {
   let now=Date().timeIntervalSince1970
   guard bank.until<=now,(bank.borrowedSeconds ?? 0)==0,
         let offer=ShieldBank.offer(),offer.receipt==bank.receipt,
-        now>=offer.time,now-offer.time<600,offer.seconds==bank.available else{return false}
+        now>=offer.time,offer.seconds==bank.available else{return false}
   let seconds=offer.seconds==0 ? 60 : offer.seconds
   let end=Date().addingTimeInterval(Double(seconds))
   let fields:Set<Calendar.Component>=[.year,.month,.day,.hour,.minute,.second]
@@ -49,8 +49,7 @@ final class ShieldAction: ShieldActionDelegate {
    center.add(request){ _ in completionHandler(.defer) }
   case .secondaryButtonPressed:
    if unlock(){completionHandler(.defer)}
-   else if #available(iOS 26.5, *) {completionHandler(.openParentalControlsApp)}
-   else {completionHandler(.none)}
+   else {respond(to:.primaryButtonPressed,completionHandler:completionHandler)}
   @unknown default: completionHandler(.none)
   }
  }

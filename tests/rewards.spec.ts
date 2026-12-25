@@ -20,7 +20,7 @@ test('protected native resume opens swipe picker without granting access',async(
  });
  await page.setViewportSize({width:390,height:844});await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/');
  await expect(page.getByRole('dialog',{name:'Choose an exercise to earn time'})).toBeVisible();
- await page.getByRole('button',{name:'Next exercise'}).click();await expect(page.getByText('2 / 9')).toBeVisible();
+ await page.getByRole('button',{name:'Next exercise'}).click();await expect(page.getByText('2 / 11')).toBeVisible();
  await page.screenshot({path:'docs/swipe-exercises.png',animations:'disabled'});
  await page.getByRole('button',{name:'Bodyweight squats',exact:true}).click();await expect(page.getByRole('button',{name:'Try again'})).toBeVisible();
  await page.evaluate(()=>window.dispatchEvent(new Event('reps:resume')));await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -92,12 +92,18 @@ test('older iOS asks once for alerts and shows actual coach output',async({page}
   expect(spoken.clip).toBe((pack[gender==='Male'?'male:en-US':'female:en-US'] as Record<string,string>)[spoken.phrase]);
  }
  expect(await page.evaluate(()=>localStorage.getItem('coach.gender'))).toBe('male');
- for(const [locale,word] of [['uk-UA','Стеж'],['ru-RU','технику'],['en-US','Hold form']]){
+ for(const [locale,word] of [['uk-UA','Стеж'],['ru-RU','технику']]){
   await page.getByLabel('Coach language').selectOption(locale);
   await page.getByRole('combobox',{name:'Coach voice'}).selectOption('voice-'+locale);
   await page.getByRole('button',{name:'Test coach voice'}).click();
   expect(await page.evaluate(()=>(window as any).spoken)).toMatchObject({language:locale,voiceId:'voice-'+locale,phrase:expect.stringContaining(word)});
  }
+ await page.getByLabel('Coach language').selectOption('en-US');
+ await expect(page.getByRole('combobox',{name:'Coach voice'})).toHaveCount(0);
+ await page.getByRole('button',{name:'Test coach voice'}).click();
+ const english=await page.evaluate(()=>(window as any).spoken);
+ expect(english).toMatchObject({language:'en-US',gender:'male',clip:expect.any(String)});
+ expect(english.clip).toBe((pack['male:en-US'] as Record<string,string>)[english.phrase]);
  await page.evaluate(()=>window.dispatchEvent(new Event('reps:resume')));
  await expect(page.getByRole('dialog',{name:'Choose an exercise to earn time'})).toBeVisible();
  expect(await page.evaluate(()=>(window as any).asks)).toBe(1);
@@ -122,22 +128,31 @@ test('an empty bank shows a running pass separately and checks protection at exp
  expect(await page.evaluate(()=>(window as any).checks)).toBeGreaterThan(checks);
 });
 
-for(const allApps of [false,true])test('2.5 minutes unlocks the full blocking scope, allApps='+allApps,async({page})=>{
+for(const allApps of [false,true])test('custom duration unlocks the full blocking scope, allApps='+allApps,async({page})=>{
  await page.addInitScript((allApps)=>{
   const w=window as any;w.webkit={messageHandlers:{bridge:{postMessage:()=>{}}}};
-  localStorage.setItem('booty.state.v1',JSON.stringify({version:1,credits:[{sessionId:'x',minutes:2.5,expiresAt:Date.now()+600000}],sessions:[],selectedApps:[],onboardingVersion:5}));
+  localStorage.setItem('booty.state.v1',JSON.stringify({version:1,credits:[{sessionId:'x',minutes:12.5,expiresAt:Date.now()+600000}],sessions:[],selectedApps:[],onboardingVersion:5}));
   w.Capacitor={PluginHeaders:[{name:'Protection',methods:['status','activatePass','notificationSettings'].map(name=>({name,rtype:'promise'}))}],nativePromise:async(_:string,m:string,o:any)=>{
    if(m==='notificationSettings')w.settings=true;
    if(m==='activatePass')w.pass=o;
-   return {available:true,authorized:true,enabled:true,alerts:false,askAlerts:false,selectedCount:allApps?0:2,allApps,passUntil:w.pass?Date.now()+150000:0}
+   return {available:true,authorized:true,enabled:true,alerts:false,askAlerts:false,selectedCount:allApps?0:2,allApps,passUntil:w.pass?Date.now()+w.pass.seconds*1000:0}
   }};
  },allApps);
  await page.setViewportSize({width:390,height:844});await page.goto('/');
  await expect(page.getByText('Enable banners in iPhone Settings')).toHaveCount(0);
- await page.getByRole('button',{name:'Use 2 min 30 sec now'}).click();
+ if(allApps)await page.getByRole('button',{name:'Not now. Take a breath.'}).click();
+ const unlockEntry=allApps?page:page.getByRole('dialog',{name:'Choose an exercise to earn time'});
+ await unlockEntry.getByRole('button',{name:'Choose unlock time'}).click();
+ const input=page.getByRole('spinbutton',{name:'Minutes to unlock'});
+ await input.fill('13');
+ await expect(page.getByRole('button',{name:'Unlock apps',exact:true})).toBeDisabled();
+ await page.getByRole('button',{name:'Use full balance'}).click();
+ await expect(input).toHaveValue('12.5');
+ await input.fill('7.5');
+ await page.getByRole('button',{name:'Unlock · 7 min 30 sec'}).click();
  await expect(page.getByRole('dialog',{name:'Your time bank'})).toHaveCount(0);
- await expect(page.getByText(/Unlocked · 2:/)).toBeVisible();
- expect(await page.evaluate(()=>[(window as any).pass.seconds,JSON.parse(localStorage.getItem('booty.state.v1')!).credits.length,!!(window as any).settings])).toEqual([150,0,false]);
+ await expect(page.getByText(/Unlocked · 7:/)).toBeVisible();
+ expect(await page.evaluate(()=>[(window as any).pass.seconds,JSON.parse(localStorage.getItem('booty.state.v1')!).credits[0]?.minutes,!!(window as any).settings])).toEqual([450,5,false]);
 });
 
 test('emergency pass only charges after confirmation and native success',async({page})=>{
@@ -159,9 +174,12 @@ test('emergency pass only charges after confirmation and native success',async({
  await page.screenshot({path:'docs/emergency-unlock.png',animations:'disabled'});
  const confirm=modal.getByRole('button',{name:'Unlock for 5 min'});
  await confirm.click();await expect(modal.getByRole('alert')).toContainText('unchanged');
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('booty.state.v1')!).debt??0)).toBe(0);
  await confirm.click();await expect(page.getByText(/Unlocked · [45]:/)).toBeVisible();
  expect(await page.evaluate(()=>[(window as any).pass.seconds,JSON.parse(localStorage.getItem('booty.state.v1')!).debt])).toEqual([300,5]);
  await page.reload();await open();await expect(modal.getByText('-8 min',{exact:true})).toBeVisible();
+ // Viewing the next offer must not activate a pass or increase existing debt.
+ expect(await page.evaluate(()=>[(window as any).tries,JSON.parse(localStorage.getItem('booty.state.v1')!).debt])).toEqual([0,5]);
 });
 
 test('a seconds-based rate survives reload and appears in the bank',async({page})=>{

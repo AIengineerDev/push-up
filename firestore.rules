@@ -9,7 +9,7 @@ service cloud.firestore {
      && p.xp == p.days * 25 && p.level == int(p.xp / 100) + 1
      && p.badges is list && p.badges.size() <= 3
      && p.badges.hasOnly(['firstSession','threeDays','threeMovements'])
-     && p.totals is map && p.totals.keys().hasOnly(['squat','bridge','pushup','floor-pushup','lunge','kickback','hydrant','deadbug','stretch','plank']);
+     && p.totals is map && p.totals.keys().hasOnly(['squat','bridge','pushup','floor-pushup','lunge','kickback','hydrant','deadbug','crunch','bicycle-crunch','leg-raise','stretch','plank']);
    }
    allow get, delete: if isOwner();
    allow create, update: if isOwner() && request.resource.data.uid == uid
@@ -38,7 +38,7 @@ service cloud.firestore {
      && d.exercise == exercise && d.version in [15,16,17,18,19,20,21,22,23] && d.submittedAt == request.time
      && d.issue in ['count','visibility','pause','accurate']
      && d.actual is int && d.actual >= 0 && d.detected is int && d.detected >= 0
-     && ((exercise in ['squat','bridge','pushup','floor-pushup','lunge','kickback','hydrant','deadbug']
+     && ((exercise in ['squat','bridge','pushup','floor-pushup','lunge','kickback','hydrant','deadbug','crunch','bicycle-crunch','leg-raise']
        && d.unit == 'reps' && d.detected <= 10 && d.actual <= 100)
       || (exercise in ['stretch','plank'] && d.unit == 'seconds' && d.actual <= 600
        && d.detected <= (exercise == 'plank' ? 30 : 60)));
@@ -52,9 +52,11 @@ service cloud.firestore {
   match /users/{uid}/trainingSets/{id} {
    function owns() { return request.auth != null && request.auth.uid == uid; }
    function valid(d) {
-    return d.keys().hasOnly(['exercise','path','mime','size','consent','version','status','submittedAt'])
+    return d.keys().hasOnly(['exercise','path','mime','size','consent','version','status','submittedAt','detectedReps','confirmedReps'])
+     && ((!d.keys().hasAny(['detectedReps','confirmedReps']))
+       || (d.detectedReps is int && d.detectedReps >= 0 && d.confirmedReps is int && d.confirmedReps > 0))
      && id.matches('[0-9a-f-]{36}') && d.path == 'training/'+uid+'/'+id
-     && d.exercise in ['squat','bridge','pushup','floor-pushup','lunge','kickback','hydrant','deadbug','plank']
+     && d.exercise in ['squat','bridge','pushup','floor-pushup','lunge','kickback','hydrant','deadbug','crunch','bicycle-crunch','leg-raise','plank']
      && d.mime in ['video/mp4','video/webm'] && d.size is int && d.size > 0 && d.size <= 67108864
      && d.consent == 'training-v2' && d.version == 24 && d.submittedAt == request.time;
    }

@@ -1,4 +1,4 @@
-import {useSyncExternalStore} from 'react';
+import {useState,useSyncExternalStore} from 'react';
 import messages from './messages.json';
 import {languages,speak,type Language} from './coach';
 import {Protection} from './protection';
@@ -18,17 +18,22 @@ function syncNative(){
 syncNative();
 export function LocalePicker(){
  const locale=useLocale();
- return <select className="locale-picker" aria-label={t('App language')} value={locale} onChange={event=>{
-  current=event.target.value as Language;
+ const [open,setOpen]=useState(false);
+ const label=(key:Language)=>key==='uk-UA'?'УКР':key==='ru-RU'?'РУС':'EN';
+ return <div className="language-switch" onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget))setOpen(false)}}
+  onKeyDown={event=>{if(event.key==='Escape'&&open){event.preventDefault();event.stopPropagation();setOpen(false);event.currentTarget.querySelector('button')?.focus()}}}>
+ <button type="button" className="locale-picker" aria-expanded={open} aria-label={t('App language')} onClick={()=>setOpen(value=>!value)}>{label(locale)}</button>
+ {open&&<div className="language-options">{(Object.keys(languages) as Language[]).map(key=><button key={key} type="button" aria-pressed={key===locale} onClick={()=>{
+  setOpen(false);
+  current=key;
   localStorage.setItem('app.language',current);
   localStorage.setItem('coach.language',current);
   document.documentElement.lang=current;
   speak();
   syncNative();
   window.dispatchEvent(new Event('app-language'));
- }}>
- {Object.keys(languages).map(key=><option key={key} value={key}>{key==='uk-UA'?'УКР':key==='ru-RU'?'РУС':'EN'}</option>)}
- </select>
+ }}>{languages[key]}</button>)}</div>}
+ </div>
 }
 // Match the longest label first when composing text with live numbers.
 const fragments=Object.keys(table).sort((a,b)=>b.length-a.length)

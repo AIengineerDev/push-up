@@ -241,14 +241,15 @@ public class ProtectionPlugin: CAPPlugin, CAPBridgedPlugin {
  @objc func activatePass(_ call: CAPPluginCall) {
   DispatchQueue.main.async {
    guard self.approved, BootyPolicy.defaults.bool(forKey: "enabled") else { call.reject("Device protection must be enabled first."); return }
-   guard let request = call.getString("requestId"), !request.isEmpty, let seconds = call.getInt("seconds"), (1...300).contains(seconds) else { call.reject("Invalid pass duration."); return }
+   guard let request = call.getString("requestId"), !request.isEmpty, let seconds = call.getInt("seconds"), seconds > 0 else { call.reject("Invalid pass duration."); return }
    if BootyPolicy.defaults.string(forKey: "requestId") == request { call.resolve(self.result()); return }
    guard BootyPolicy.defaults.double(forKey: "passUntil") <= Date().timeIntervalSince1970 else { call.reject("A pass is already active."); return }
    let all = BootyPolicy.defaults.bool(forKey: "allApps")
    guard all || !self.selection.applicationTokens.isEmpty || !self.selection.categoryTokens.isEmpty else { call.reject("Choose apps to block first."); return }
-   let end = Date().addingTimeInterval(Double(seconds))
+   let now = Date()
+   let end = now.addingTimeInterval(Double(seconds))
    // Keep the monitoring interval above 15 minutes even for short passes.
-   let start = end.addingTimeInterval(-16 * 60)
+   let start = min(now.addingTimeInterval(-1), end.addingTimeInterval(-16 * 60))
    let schedule = DeviceActivitySchedule(intervalStart: Calendar.current.dateComponents([.year,.month,.day,.hour,.minute,.second], from: start), intervalEnd: Calendar.current.dateComponents([.year,.month,.day,.hour,.minute,.second], from: end), repeats: false)
    let activity = DeviceActivityName("booty.pass.\(request)")
    let event = DeviceActivityEvent(applications: all ? [] : self.selection.applicationTokens, categories: all ? [] : self.selection.categoryTokens, threshold: DateComponents(second: seconds), includesPastActivity: false)

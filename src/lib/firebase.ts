@@ -15,7 +15,7 @@ async function verifiedUser(){const user=auth.currentUser;if(!user)throw Error('
 export async function deleteAccount(password:string){const user=auth.currentUser;if(!user?.email)throw Error('Sign in first.');const social=user.providerData?.find(p=>p.providerId==='apple.com'||p.providerId==='google.com');
  if(social&&!user.providerData.some(p=>p.providerId==='password'))await (await import('./social')).authenticate(auth,social.providerId==='apple.com'?'apple':'google',user);
  else await reauthenticateWithCredential(user,EmailAuthProvider.credential(user.email,password));
- await deleteDoc(doc(db,'users',user.uid));await deleteDoc(doc(db,'users',user.uid,'private','history'));await Promise.all(exercises.map(e=>deleteDoc(doc(db,'users',user.uid,'trackingFeedback',e.id))));await deleteClips(user.uid);await deleteUser(user);}
+ await deleteDoc(doc(db,'users',user.uid));await deleteDoc(doc(db,'users',user.uid,'private','history'));await Promise.all([...exercises.map(e=>e.id),'hydrant'].map(id=>deleteDoc(doc(db,'users',user.uid,'trackingFeedback',id))));await deleteClips(user.uid);await deleteUser(user);}
 // Cloud history is informational. It never restores or mints spendable device credits.
 export async function backupHistory(sessions:Session[]){const user=await verifiedUser();await setDoc(doc(db,'users',user.uid,'private','history'),{sessions:sessions.slice(0,300),updatedAt:serverTimestamp(),schema:1});}
 export async function readHistory():Promise<Session[]>{const user=await verifiedUser();const snap=await getDoc(doc(db,'users',user.uid,'private','history'));const list=snap.data()?.sessions;return Array.isArray(list)?list.filter((s:Session)=>typeof s.id==='string'&&typeof s.exercise==='string'&&typeof s.date==='string'&&Number.isFinite(s.minutes)&&Number.isFinite(s.reps)&&s.reps>=0&&Number.isSafeInteger(s.reps)&&s.minutes>=0&&s.minutes<=Math.max(1,s.reps*3)):[];}
@@ -37,21 +37,21 @@ export async function deleteClips(uid:string){
   await deleteDoc(row.ref);
  }
 }
-export function saveClip(owner:string,exercise:ExerciseId,clip:Blob){
- const task=uploadSet(owner,exercise,clip);
+export function saveClip(owner:string,exercise:ExerciseId,clip:Blob,labels?:{detectedReps:number;confirmedReps:number}){
+ const task=uploadSet(owner,exercise,clip,labels);
  pendingUploads.add(task);
  const clear=()=>pendingUploads.delete(task);
  task.then(clear,clear);
  return task;
 }
-async function uploadSet(owner:string,exercise:ExerciseId,clip:Blob){
+async function uploadSet(owner:string,exercise:ExerciseId,clip:Blob,labels?:{detectedReps:number;confirmedReps:number}){
  if(!owner||clip.size<1||clip.size>67108864||!['video/mp4','video/webm'].includes(clip.type))throw Error('Invalid video');
  const user=await verifiedUser();
  if(user.uid!==owner||auth.currentUser?.uid!==owner)throw Error('Account changed');
  const id=crypto.randomUUID();
  const record=doc(db,'users',owner,'trainingSets',id);
  const path='training/'+owner+'/'+id;
- const metadata={exercise,path,mime:clip.type,size:clip.size,consent:'training-v2',version:24};
+ const metadata={exercise,path,mime:clip.type,size:clip.size,consent:'training-v2',version:24,...labels};
  // Create a deletion handle before writing any video bytes.
  await setDoc(record,{...metadata,status:'pending',submittedAt:serverTimestamp()});
  const object=ref(getStorage(app),path);

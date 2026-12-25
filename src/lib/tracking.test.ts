@@ -202,3 +202,130 @@ for(const id of ['deadbug','hydrant'] as const){
   expect(c.count).toBe(4);
  });
 }
+
+it('counts a bridge with visible hip travel even when the projected top angle stays below 130 degrees',()=>{
+ const counter=new RepCounter('bridge');
+ let time=0;
+ for(const hipY of [.65,.57,.65]){
+  for(let frame=0;frame<6;frame++){
+   const points:Point[]=[];
+   points[11]=pt(.20,.48);
+   points[23]=pt(.50,hipY);
+   points[25]=pt(.59,.35);
+   counter.update(points,time+=70);
+  }
+ }
+ expect(counter.count).toBe(1);
+});
+
+it('counts a near and partially hidden far hydrant leg from the side',()=>{
+ const counter=new RepCounter('hydrant');
+ let time=0;
+ for(const leg of [0,1]){
+  for(const lifted of [false,true,false]){
+   for(let frame=0;frame<7;frame++){
+    const points:Point[]=[];
+    points[11]=pt(.22,.50);
+    for(const side of [0,1]){
+     const visibility=side===0?1:.27;
+     const moving=side===leg&&lifted;
+     points[23+side]={x:.50+side*.02,y:.50,z:0,visibility};
+     points[25+side]={x:.50+side*.02,y:moving?.62:.70,z:moving?-.14:0,visibility};
+    }
+    counter.update(points,time+=70);
+   }
+  }
+  expect(counter.count).toBe(leg+1);
+ }
+});
+
+it('counts a dead bug when the opposite arm extends mostly vertically in the camera view',()=>{
+ const counter=new RepCounter('deadbug');
+ let time=0;
+ for(const extending of [false,true,false]){
+  for(let frame=0;frame<6;frame++){
+   const points:Point[]=[];
+   points[23]=pt(.52,.52);
+   points[25]=pt(.52,extending?.45:.30);
+   points[12]=pt(.22,.52);
+   points[14]=pt(.21,extending?.46:.35);
+   counter.update(points,time+=70);
+  }
+ }
+ expect(counter.count).toBe(1);
+});
+
+describe('camera abs counters',()=>{
+ for(const id of ['crunch','bicycle-crunch','leg-raise'] as const){
+  for(const side of [0,1])it(id+' counts full cycles on side '+side+' and discards interrupted movement',()=>{
+   const c=new RepCounter(id);
+   let time=0;
+   function frame(active:boolean){
+    const points:Point[]=[];
+    const p=(x:number,y:number)=>({x,y,visibility:1});
+    points[11+side]=p(.25,id==='crunch'&&active?.55:.70);
+    points[23+side]=p(.5,.70);
+    points[25+side]=p(.65,active?.54:.70);
+    points[27+side]=p(.8,active?.38:.70);
+    points[14-side]=p(active?.62:.25,.54);
+    return c.update(points,time+=240);
+   }
+   frame(true);expect(frame(false).count).toBe(0);
+   frame(true);frame(true);expect(frame(false).count).toBe(1);
+   frame(true);expect(frame(false).count).toBe(1);
+   frame(true);frame(true);c.reset();expect(frame(false).count).toBe(1);
+   frame(true);frame(true);c.update([],time+=700);expect(frame(false).count).toBe(1);
+   frame(true);frame(true);c.update([],time+=80);expect(frame(false).count).toBe(2);
+   for(let n=0;n<11;n++){frame(true);frame(true);frame(false)}
+   expect(c.count).toBe(13);
+  });
+ }
+});
+
+it('keeps confirmed crunches across a side switch and rejects a different person returning',()=>{
+ const c=new RepCounter('crunch');
+ let time=0;
+ function frame(lift:boolean,side:number,x:number){
+  const points:Point[]=[];
+  points[11+side]={x:x-.25,y:lift?.55:.7,visibility:1};
+  points[23+side]={x,y:.7,visibility:1};
+  return c.update(points,time+=230).count;
+ }
+ frame(false,0,.35);frame(true,0,.35);frame(true,0,.35);
+ expect(frame(false,1,.36)).toBe(1);
+ frame(true,1,.36);frame(true,1,.36);
+ expect(frame(false,0,.85)).toBe(1);
+ frame(true,0,.85);frame(true,0,.85);
+ expect(frame(false,0,.85)).toBe(2);
+ // Each adjacent displacement is small, but the returning hip is far from the baseline.
+ frame(true,0,.72);frame(true,0,.59);
+ expect(frame(false,0,.46)).toBe(2);
+});
+
+it('requires movement of the same elbow and knee pair for a bicycle crunch', () => {
+ const counter = new RepCounter('bicycle-crunch');
+ const points = Array.from({length: 33}, () => ({x: .5, y: .6, visibility: 1}));
+ points[11].x = points[12].x = .3;
+ points[25].x = .75;
+ points[14].x = .35;
+ points[26].x = .47;
+ points[13].x = .42;
+ for (const time of [0, 100, 200, 400]) {
+  points[13].visibility = time === 0 || time === 400 ? 0 : 1;
+  counter.update(points, time);
+ }
+ expect(counter.count).toBe(0);
+
+ // A real contraction must also return on the same side before earning credit.
+ points[13].visibility = 1;
+ points[13].x = .2;
+ counter.update(points, 600);
+ points[13].x = .42;
+ counter.update(points, 700);
+ counter.update(points, 800);
+ points[13].visibility = 0;
+ expect(counter.update(points, 1000).count).toBe(0);
+ points[13].visibility = 1;
+ points[13].x = .2;
+ expect(counter.update(points, 1100).count).toBe(1);
+});

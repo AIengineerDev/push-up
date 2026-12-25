@@ -12,7 +12,7 @@ test('first launch explains the flow, offers registration and immediately opens 
  await page.getByRole('button',{name:/All eligible apps/}).click();
  await expect(page.getByRole('button',{name:/All eligible apps/})).toHaveAttribute('aria-pressed','true');
  await page.screenshot({path:'docs/onboarding-apps.png',animations:'disabled',fullPage:true});
- await page.getByRole('button',{name:'Set up protection later'}).click();await expect(page.locator('.move-grid button')).toHaveCount(9);await page.getByRole('button',{name:'Skip'}).click();
+ await page.getByRole('button',{name:'Set up protection later'}).click();await expect(page.locator('.move-grid button')).toHaveCount(11);await page.getByRole('button',{name:'Skip'}).click();
  await expect(page.getByRole('heading',{name:/Less scrolling/})).toBeVisible();await page.reload();
  await expect(page.getByRole('heading',{name:/Less scrolling/})).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
@@ -63,12 +63,16 @@ test('account first, skip and select a workout',async({page})=>{
 
 test('app language survives a restart and works during setup',async({page})=>{
  await page.setViewportSize({width:375,height:812});await page.goto('/');
- await page.locator('.locale-picker').selectOption('uk-UA');
+ await expect(page.getByRole('button',{name:'App language'})).toHaveAttribute('aria-expanded','false');
+ await page.locator('.locale-picker').click();
+ await page.getByRole('button',{name:'Українська'}).click();
  await page.reload();await expect(page.getByRole('heading',{name:/Спершу рух/})).toBeVisible();
  await expect(page.locator('html')).toHaveAttribute('lang','uk-UA');
- await page.screenshot({path:'/private/tmp/r16-uk.png',animations:'disabled',fullPage:true});
+ await page.screenshot({path:test.info().outputPath('r16-uk.png'),animations:'disabled',fullPage:true});
  
- await page.locator('.locale-picker').selectOption('ru-RU');
+ await expect(page.locator('.locale-picker')).toHaveAttribute('aria-expanded','false');
+ await page.locator('.locale-picker').click();
+ await page.getByRole('button',{name:'Русский'}).click();
  await expect(page.getByRole('button',{name:'Создать аккаунт',exact:true})).toBeVisible();
 });
 

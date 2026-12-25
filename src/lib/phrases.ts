@@ -19,10 +19,11 @@ export const lines = {
  }
 };
 
-export function rep(n:number, lang:keyof typeof lines, quip:number){
- const {orders,jokes}=lines[lang];
- const order=n===3?orders[0]:undefined;
- return String(n)+(order?'! '+order:'')+(n===3&&quip===0?' '+jokes[0]:'');
+export function rep(n:number, lang:keyof typeof lines, _quip:number){
+ const {jokes}=lines[lang];
+ const milestones=[7,14,21,28,35,42,49];
+ const index=milestones.indexOf(n);
+ return index<0?String(n):String(n)+'! '+jokes[index%jokes.length];
 }
 
 export const lost={
@@ -30,13 +31,26 @@ export const lost={
  'uk-UA':'Таймер на паузі. Повернися боком до камери.',
  'ru-RU':'Таймер на паузе. Повернись боком к камере.'
 };
+export const reframe={
+ 'en-US':'Pause. Move back until I can see your working joints.',
+ 'ru-RU':'Пауза. Отойди немного, чтобы были видны работающие суставы.',
+ 'uk-UA':'Пауза. Відійди трохи, щоб було видно суглоби.'
+};
+export const align={
+ 'en-US':'Bring your shoulders, hips, and knees back into line.',
+ 'ru-RU':'Выровняй плечи, бёдра и колени.',
+ 'uk-UA':'Вирівняй плечі, стегна й коліна.'
+};
 export function phrases(lang:keyof typeof lines){
  const w=lines[lang];
  const result=new Set([w.switch,w.half,w.done,w.on,lost[lang],'3! '+w.orders[0]+' '+w.jokes[0]]);
  for(let j=0;j<w.jokes.length;j++){
   result.add(w.jokes[j]);result.add(w.rally[j]);result.add(w.rally[j]+' '+w.breathe);
-  for(let n=1;n<=10;n++)result.add(rep(n,lang,j));
+
  }
- for(let n=1;n<=5;n++)result.add(String(n));
+ for(let n=1;n<=50;n++)result.add(rep(n,lang,0));
+ for(let n=1;n<=10;n++)result.add(String(n));
+ result.add(reframe[lang]);
+ result.add(align[lang]);
  return [...result];
 }

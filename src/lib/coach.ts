@@ -8,7 +8,8 @@ export function language(): Language {
  const saved = localStorage.getItem('coach.language')??localStorage.getItem('app.language');
  return saved==='ru-RU'||saved==='uk-UA' ? saved : 'en-US';
 }
-export {lines,rep,lost} from './phrases';
+export {lines,rep,lost,reframe,align} from './phrases';
+import {lines} from './phrases';
 import bundled from './voice-pack.json';
 const clips:Record<string,Record<string,string>>=bundled;
 export const coachGender=()=>localStorage.getItem('coach.gender')==='male'?'male':'female';
@@ -33,9 +34,12 @@ export async function play(phrase:string){
  audio?.pause();
  const lang=language(), voiceId=localStorage.getItem('coach.voice.'+lang)??'';
  const gender=coachGender();
- const clip=!voiceId&&clips[gender+':'+lang]?.[phrase];
+ const pack=clips[gender+':'+lang];
+ const repNumber=phrase.match(/^\d+/)?.[0];
+ const joke=lang==='en-US'&&repNumber?lines[lang].jokes.find(line=>phrase.endsWith(line)):undefined;
+ const clip=(!voiceId||lang==='en-US')&&(pack?.[phrase]??(repNumber?pack?.[repNumber]:undefined)??(joke?pack?.[joke]:undefined));
  if(clip&&ios()){
-  try{return await Protection.coach({phrase,language:lang,voiceId,gender,clip})}
+  try{return await Protection.coach({phrase,language:lang,voiceId:lang==='en-US'?'':voiceId,gender,clip})}
   catch{if(request!==sequence)return}
  }
  if(clip){
@@ -43,6 +47,7 @@ export async function play(phrase:string){
   audio.src=clip;
   try{await audio.play();return}catch{if(request!==sequence)return}
  }
+ if(clip||(lang==='en-US'&&phrase))return;
  if(ios()){
   try{return await Protection.coach({phrase,language:lang,voiceId,gender})}
   catch(error){if(!window.speechSynthesis||document.hidden) throw error}

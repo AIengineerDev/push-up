@@ -13,7 +13,11 @@ async function mockHold(page:import('@playwright/test').Page,stretch:boolean){
  export const PoseLandmarker={createFromOptions:()=>({id:window.loads=(window.loads||0)+1,close(){},detectForVideo(){
   const p=Array.from({length:33},()=>({visibility:0}));
   const set=(n,x,y)=>p[n]={x,y,visibility:1};
-  if(window.bridgeTest){
+  if(window.absStart){
+   const active=Math.min(26,Math.floor((performance.now()-window.absStart)/600))%2;
+   set(11,.25,window.absId==='crunch'&&active?.55:.70);set(23,.5,.70);
+   set(25,.65,active?.54:.70);set(27,.8,active?.38:.70);set(14,active?.62:.25,.54);
+  }else if(window.bridgeTest){
    const up=Math.min(window.maxFrames||16,Math.floor((performance.now()-window.bridgeTest)/600))%2;
    set(11,.15,.45);set(23,.45,up?.38:.45);set(25,.75,.26);
   }else if(${stretch}){
@@ -39,8 +43,8 @@ test('warm-up and standalone timer are removed from workouts',async({page})=>{
 test('push-ups and squats are selectable from a blocked-app prompt',async({page})=>{
  await page.getByRole('button',{name:'Manage apps',exact:true}).click();
  await page.getByRole('button',{name:'Preview a block'}).click();
- await page.getByRole('button',{name:'Next exercise',exact:true}).click();await expect(page.getByText('2 / 9')).toBeVisible();
- for(let i=0;i<5;i++){await page.getByRole('button',{name:'Next exercise',exact:true}).click();await expect(page.getByText(`${i+3} / 9`)).toBeVisible();}
+ await page.getByRole('button',{name:'Next exercise',exact:true}).click();await expect(page.getByText('2 / 11')).toBeVisible();
+ for(let i=0;i<4;i++){await page.getByRole('button',{name:'Next exercise',exact:true}).click();await expect(page.getByText(`${i+3} / 11`)).toBeVisible();}
  await page.getByRole('button',{name:'Push-ups',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Push-ups',exact:true})).toBeVisible();
  await expect(page.getByRole('button',{name:'Start camera'})).toBeVisible();
@@ -52,6 +56,7 @@ test('core filter includes both exercises and plank rest does not earn time',asy
  await page.getByRole('button',{name:'Abs & core',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Dead bug',exact:true})).toBeVisible();
  await expect(page.getByRole('heading',{name:'Forearm plank',exact:true})).toBeVisible();
+ for(const name of ['Crunches','Bicycle crunches','Leg raises']) await expect(page.getByRole('heading',{name,exact:true})).toBeVisible();
  await page.screenshot({path:'docs/core-exercises.png',fullPage:true});
  await page.getByRole('button',{name:/STEADY & STRONG/}).click();await page.getByRole('button',{name:'Let’s move'}).click();await page.getByRole('button',{name:'Start camera'}).click();
  await expect(page.locator('.countdown')).toBeVisible({timeout:18000});
@@ -63,7 +68,7 @@ test('core filter includes both exercises and plank rest does not earn time',asy
 });
 
 test('registration and reset controls remain available without forcing an account',async({page})=>{
- await page.getByRole('button',{name:'Settings & account',exact:true}).click();
+ await page.getByRole('button',{name:'Settings',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Account & backup'})).toBeVisible();
  await page.getByRole('button',{name:'New here? Create an account'}).click();
  await expect(page.getByRole('button',{name:'Create account',exact:true})).toBeVisible();
@@ -140,7 +145,7 @@ test('multiple consecutive camera sessions share the detector and stop all strea
  expect(await page.evaluate(()=>{const w=window as any;return [w.loads,w.starts,w.stops]})).toEqual([1,12,12]);
 });
 
-test('save an eight-rep bridge set on exit',async({page})=>{
+async function reviewEightReps(page:import('@playwright/test').Page){
  await page.clock.install();await mockHold(page,false);
  await page.getByRole('button',{name:'Try glute bridges'}).click();
  await page.getByRole('button',{name:'Let’s move'}).click();
@@ -151,6 +156,11 @@ test('save an eight-rep bridge set on exit',async({page})=>{
  await page.evaluate(()=>{(window as any).bridgeTest=performance.now()});
  await page.clock.runFor(10000);
  await page.getByRole('button',{name:/Save reps · 8 min/}).click();
+}
+
+test('save an eight-rep bridge set on exit',async({page})=>{
+ await reviewEightReps(page);
+ await page.getByRole('button',{name:/Confirm and earn/}).click();
  const s=await page.evaluate(()=>JSON.parse(localStorage.getItem('booty.state.v1')!));
  expect(s.sessions[0]).toMatchObject({exercise:'bridge',reps:8,minutes:8});
 });
@@ -162,7 +172,7 @@ test('verified opt-in saves one silent clip and resets for the next set',async({
   const original=await route.fetch();
   const body=(await original.text()).replace(/import .*? from "\/src\/lib\/firebase\.ts[^"]*";/, `
     const auth={currentUser:{uid:'test',emailVerified:true}};const trainingAvailable=async()=>true;
-    async function saveClip(uid,id,blob){window.saved={uid,id,size:blob.size,type:blob.type}}
+    async function saveClip(uid,id,blob,labels){window.saved={uid,id,size:blob.size,type:blob.type,labels}}
   `);
   await route.fulfill({response:original,body});
  });
@@ -187,9 +197,11 @@ test('verified opt-in saves one silent clip and resets for the next set',async({
  await expect(page.getByText('Recording training video…')).toBeVisible({timeout:8500});
  await page.waitForTimeout(12500);
  expect(await page.evaluate(()=>(window as any).saved)).toBeUndefined();
- await page.getByRole('button',{name:/Back to exercises/}).click();
+ await page.getByRole('button',{name:'Enter completed reps'}).click();
+ await page.getByRole('spinbutton',{name:'Completed reps'}).fill('6');
+ await page.getByRole('button',{name:/Confirm and earn/}).click();
  await expect.poll(()=>page.evaluate(()=>(window as any).saved?.size)).toBeGreaterThan(0);
- expect(await page.evaluate(()=>(window as any).saved)).toMatchObject({uid:'test',id:'bridge'});
+ expect(await page.evaluate(()=>(window as any).saved)).toMatchObject({uid:'test',id:'bridge',labels:{detectedReps:0,confirmedReps:6}});
  await page.reload();await start();await expect(check).not.toBeChecked();
 });
 test('continue past ten and save 13 camera reps',async({page})=>{
@@ -203,8 +215,79 @@ test('continue past ten and save 13 camera reps',async({page})=>{
  await page.evaluate(()=>{(window as any).maxFrames=26;(window as any).bridgeTest=performance.now()});
  await page.clock.runFor(16000);
  await page.getByRole('button',{name:/Save reps · 13 min/}).click();
+ await page.getByRole('button',{name:/Confirm and earn/}).click();
  const s=await page.evaluate(()=>JSON.parse(localStorage.getItem('booty.state.v1')!));
  expect(s.sessions[0]).toMatchObject({exercise:'bridge',reps:13,minutes:13});
 });
 
 
+
+test('discarding a rep set leaves history and credits unchanged',async({page})=>{
+ const read=()=>page.evaluate(()=>{
+  const {credits,sessions}=JSON.parse(localStorage.getItem('booty.state.v1')!);
+  return {credits,sessions};
+ });
+ const before=await read();
+ await reviewEightReps(page);
+ await expect(page.getByLabel('Completed reps')).toHaveValue('8');
+ await page.getByRole('button',{name:'Discard set'}).click();
+ await expect(page.getByRole('button',{name:'Try glute bridges'})).toBeVisible();
+ await page.reload();
+ expect(await read()).toEqual(before);
+});
+
+test('a corrected zero crunch set is saved as self-reported without credit',async({page})=>{
+ await page.getByRole('button',{name:'Let’s earn some time'}).click();
+ await page.getByRole('button',{name:'Abs & core',exact:true}).click();
+ await page.getByRole('heading',{name:'Crunches',exact:true}).click();
+ await page.getByRole('button',{name:'Let’s move'}).click();
+ await page.getByRole('button',{name:'Enter completed reps'}).click();
+ await expect(page.getByRole('button',{name:/Confirm and earn/})).toBeDisabled();
+ await page.getByLabel('Completed reps').fill('0');
+ await page.getByRole('button',{name:/Confirm and earn/}).click();
+ await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('booty.state.v1')!).sessions[0])).toMatchObject({exercise:'crunch',mode:'guided',reps:0,minutes:0});
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('booty.state.v1')!).credits)).toHaveLength(0);
+});
+
+for(const [id,name] of [['crunch','Crunches'],['bicycle-crunch','Bicycle crunches'],['leg-raise','Leg raises']]){
+ test(id+' camera counts 13 returns and rapid confirmation credits once',async({page})=>{
+  await page.clock.install();
+  await mockHold(page,false);
+  await page.getByRole('button',{name:'Let’s earn some time'}).click();
+  await page.getByRole('button',{name:'Abs & core',exact:true}).click();
+  await page.getByRole('heading',{name,exact:true}).click();
+  await page.getByRole('button',{name:'Let’s move'}).click();
+  await page.getByRole('button',{name:'Start camera'}).click();
+  await expect(page.locator('.countdown')).toBeVisible({timeout:18000});
+  await page.clock.runFor(3500);
+  await page.evaluate(id=>{Object.assign(window,{absId:id,absStart:performance.now()})},id);
+  await page.clock.runFor(16000);
+  if(id==='crunch'){
+   await page.locator('.locale-picker:visible').first().click();
+   await page.getByRole('button',{name:'Українська'}).click();
+   await expect(page.locator('html')).toHaveAttribute('lang','uk-UA');
+   await page.locator('.locale-picker:visible').first().click();
+   await page.getByRole('button',{name:'English'}).click();
+   await page.evaluate(()=>{
+    Object.defineProperty(document,'hidden',{configurable:true,value:true});
+    document.dispatchEvent(new Event('visibilitychange'));
+    Reflect.deleteProperty(document,'hidden');
+    document.dispatchEvent(new Event('visibilitychange'));
+   });
+   await expect(page.locator('video').first()).toHaveJSProperty('srcObject',null);
+   expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('booty.state.v1')!).sessions)).toEqual([]);
+   await page.getByRole('button',{name:'Try again'}).click();
+   await expect(page.locator('.countdown')).toBeVisible();
+   await page.clock.runFor(3500);
+  }
+  await page.getByRole('button',{name:/Save reps · 13 min/}).click();
+  await page.getByRole('button',{name:/Confirm and earn/}).evaluate(button=>{
+   (button as HTMLButtonElement).click();
+   (button as HTMLButtonElement).click();
+  });
+  const state=await page.evaluate(()=>JSON.parse(localStorage.getItem('booty.state.v1')!));
+  expect(state.sessions).toHaveLength(1);
+  expect(state.sessions[0]).toMatchObject({exercise:id,mode:'camera',reps:13,minutes:13});
+  expect(state.credits).toHaveLength(1);
+ });
+}

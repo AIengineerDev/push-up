@@ -2695,6 +2695,10 @@
   "Отслеживание на устройстве. Видео в Firebase Storage и данные в Firestore хранятся до удаления. Удаление не отменяет завершённое обучение.",
   "Відстеження на пристрої. Відео у Firebase Storage й дані у Firestore зберігаються до видалення. Видалення не скасовує завершене навчання."
  ],
+ "Discard set": [
+  "Отменить подход",
+  "Скасувати підхід"
+ ],
  "Completed reps": [
   "Выполнено повторений",
   "Виконано повторень"
@@ -2714,5 +2718,69 @@
  "Unspent bank credit expires after 24 hours.": [
   "Минуты действуют 24 часа.",
   "Хвилини діють 24 години."
+ ],
+ "Crunches": [
+  "Скручивания",
+  "Скручування"
+ ],
+ "A classic abdominal curl. Each lift of the shoulders and return counts once.": [
+  "Поднимите плечи и вернитесь в исходное положение.",
+  "Підніміть плечі й поверніться у вихідне положення."
+ ],
+ "Place the camera side-on at floor level. Lie on your back with knees bent and feet flat. Keep your hands beside your ears or crossed on your chest.": [
+  "Камера сбоку на уровне пола. Лягте на спину, согните колени, стопы на полу.",
+  "Камера збоку на рівні підлоги. Ляжте на спину, зігніть коліна, стопи на підлозі."
+ ],
+ "Lift your shoulders toward your knees, then lower back down with control. Keep your neck relaxed and breathe throughout.": [
+  "Поднимите плечи к коленям и плавно опустите. Расслабьте шею.",
+  "Підніміть плечі до колін і плавно опустіть. Розслабте шию."
+ ],
+ "Bicycle crunches": [
+  "Велосипед",
+  "Велосипед"
+ ],
+ "Abs · obliques": [
+  "Пресс · косые мышцы",
+  "Прес · косі м’язи"
+ ],
+ "An alternating core movement. Each opposite elbow-to-knee twist and return counts once.": [
+  "Одно повторение — поворот к противоположному колену и возврат.",
+  "Одне повторення — поворот до протилежного коліна й повернення."
+ ],
+ "Place the camera side-on at floor level. Lie on your back with hands beside your ears and knees bent. Leave room around your elbows and knees.": [
+  "Камера сбоку. Лягте на спину, согните колени, руки у ушей.",
+  "Камера збоку. Ляжте на спину, зігніть коліна, руки біля вух."
+ ],
+ "Lift your shoulders and bring one elbow toward the opposite knee while extending the other leg. Return to center, then switch sides. Keep breathing and move without pulling on your neck.": [
+  "Тянитесь локтем к противоположному колену. Вернитесь и смените сторону.",
+  "Тягніться ліктем до протилежного коліна. Поверніться та змініть бік."
+ ],
+ "Leg raises": [
+  "Подъёмы ног",
+  "Піднімання ніг"
+ ],
+ "A controlled lower-ab movement. Each leg lift and return counts once.": [
+  "Поднимите и плавно опустите обе ноги.",
+  "Підніміть і плавно опустіть обидві ноги."
+ ],
+ "Place the camera side-on at floor level. Lie on your back with legs extended and hands under your hips for support.": [
+  "Камера сбоку. Лягте на спину, вытяните ноги, руки под бёдрами.",
+  "Камера збоку. Ляжте на спину, випряміть ноги, руки під стегнами."
+ ],
+ "Lift both legs toward the ceiling within a comfortable range, then lower them slowly without letting your back arch. Keep breathing throughout.": [
+  "Поднимите ноги и медленно опустите, не прогибая спину.",
+  "Підніміть ноги та повільно опустіть, не прогинаючи спину."
+ ],
+ "Find your starting position": [
+  "Примите исходное положение",
+  "Прийміть вихідне положення"
+ ],
+ "Return slowly": [
+  "Медленно вернитесь",
+  "Повільно поверніться"
+ ],
+ "Move with control": [
+  "Двигайтесь плавно",
+  "Рухайтеся плавно"
  ]
 }

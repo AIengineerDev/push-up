@@ -21,13 +21,22 @@ for(const gender of coach?[coach]:Object.keys(ids))for(const locale of Object.ke
  if(requested.length&&!requested.includes(locale))continue;
  const lang=locale.slice(0,2);
  const id=ids[gender];
- const rows=phrases(locale).map(phrase=>[phrase,phrase.replace(/^\d+/,n=>numbers[lang].split(' ')[Number(n)])]);
- console.log(gender,locale,rows.length,'clips,',rows.reduce((n,[,text])=>n+text.length,0),'characters');
+ const rows=phrases(locale).map(phrase=>[phrase,phrase.replace(/^\d+/,n=>{
+  const number=Number(n);
+  if(number<=10)return numbers[lang].split(' ')[number];
+  if(lang!=='en')return n;
+  const teens=['eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'];
+  if(number<20)return teens[number-11];
+  const tens=['twenty','thirty','forty','fifty'][Math.floor(number/10)-2];
+  return number%10?tens+' '+numbers.en.split(' ')[number%10]:tens;
+ })]);
+ const missing=rows.filter(([phrase])=>!pack[gender+':'+locale]?.[phrase]||!existsSync('public'+pack[gender+':'+locale][phrase]));
+ console.log(gender,locale,missing.length,'missing clips,',missing.reduce((n,[,text])=>n+text.length,0),'characters');
  if(!generate||!id)continue;
 
- const clips={};
+ const clips={...pack[gender+':'+locale]};
  mkdirSync('public/coach',{recursive:true});
- for(const [phrase,text] of rows){
+ for(const [phrase,text] of missing){
   const file='/coach/'+createHash('sha256').update(JSON.stringify([locale,id,text])).digest('hex').slice(0,24)+'.mp3';
   if(!existsSync('public'+file)&&!process.env.ELEVENLABS_API_KEY){
    const tmp='public'+file+'.part';
@@ -46,6 +55,8 @@ for(const gender of coach?[coach]:Object.keys(ids))for(const locale of Object.ke
    writeFileSync('public'+file,Buffer.from(await response.arrayBuffer()));
   }
   clips[phrase]=file;
+  pack[gender+':'+locale]=clips;
+  writeFileSync(manifest,JSON.stringify(pack,null,2));
  }
  pack[gender+':'+locale]=clips;
  writeFileSync(manifest,JSON.stringify(pack,null,2));
